@@ -1,32 +1,2213 @@
 
-.champ-main{min-height:72vh;background:#07090d;color:#f7f8fb}.champ-hero{padding:60px 0 40px;background:linear-gradient(110deg,#080b11 30%,#0b244a 70%,#300d16);border-bottom:1px solid #253142}.champ-hero h1{font-size:clamp(38px,6vw,72px);line-height:1.05;margin:15px 0}.champ-hero h1 span{color:#ff2235}.champ-hero p{max-width:700px;color:#c7d0de}.champ-topnav{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}.champ-topnav a,.champ-btn{appearance:none;background:#e61728;border:0;border-radius:10px;color:white!important;font-size:14px;font-weight:800;padding:12px 16px;text-decoration:none;cursor:pointer}.champ-topnav a:not(:first-child){background:#172333}.champ-btn.muted{background:#263243}.champ-btn:disabled{opacity:.55;cursor:not-allowed}.champ-content{padding:20px 0 55px}.champ-section{scroll-margin-top:90px;margin:28px 0 48px}.champ-heading{margin-bottom:22px}.champ-heading h2{font-size:clamp(30px,4vw,46px);margin:0}.champ-kicker{color:#5ca2ff;font-size:12px;font-weight:900;letter-spacing:.16em}.champ-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:17px}.champ-card,.admin-card{background:#111923;border:1px solid #304052;border-radius:16px;padding:20px;min-width:0}.champ-card h3{font-size:25px;line-height:1.1;margin:9px 0}.champ-card p,.hint{color:#c4cfdd}.champ-pill{display:inline-block;font-size:12px;padding:5px 9px;background:#132c45;border-radius:999px;color:#b1dbff;margin-right:6px;margin-bottom:8px}.champ-pill.red{background:#501925;color:#ffd2d6}.champ-pill.green{background:#123e2e;color:#b9f9d6}.champ-track{border-top:1px solid #314051;margin-top:13px;padding-top:13px}.champ-track summary{cursor:pointer;font-weight:900;list-style-position:inside;padding:8px 0}.champ-group{background:#090f19;border-radius:12px;padding:12px;margin:10px 0}.champ-group h4{margin:0 0 12px}.champ-table{width:100%;border-collapse:collapse;min-width:540px;font-size:13px}.champ-table th,.champ-table td{padding:9px 7px;text-align:left;border-bottom:1px solid #263348}.champ-table th{color:#b8c7d9}.champ-scroll{overflow-x:auto;max-width:100%}.champ-best{color:#69e2a0;font-weight:900}.champ-worst{color:#ff7885;font-weight:900}.champ-empty{padding:22px;background:#101825;border:1px dashed #384558;border-radius:12px;color:#b8c7d9}.admin-form{display:grid;gap:12px;padding:16px 0}.admin-form h3{font-size:23px;margin:0}.admin-form label{font-weight:700;font-size:13px;display:grid;gap:5px}.admin-form input,.admin-form select,.admin-form textarea{width:100%;background:#080e17;color:white;border:1px solid #405068;border-radius:9px;padding:12px;font:inherit}.admin-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.admin-tools>.admin-form{min-width:0}.champ-action-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}.champ-action-row button{padding:9px 10px;font-size:12px}.champ-footer{background:#06080b;border-top:1px solid #263344;padding:28px 0;color:#a8b6cb}.champ-footer img{max-width:170px;max-height:55px}.champ-footer a{color:#9cc5ff}#crStatus:not(:empty),#adminMsg:not(:empty){padding:8px;color:#d0dceb}.cr-campeonatos.app-mode .site-header,.cr-campeonatos.app-mode .champ-footer,.cr-campeonatos.app-mode .cr-chat,.cr-campeonatos.app-mode .cr-chat-toggle{display:none!important}.cr-campeonatos.app-mode .champ-hero{padding:26px 0 22px}.cr-campeonatos.app-mode .champ-topnav a{flex:1;text-align:center;min-width:115px}.cr-campeonatos.app-mode .champ-hero h1{font-size:38px}.cr-campeonatos.app-mode .champ-content{padding-top:0}@media(max-width:750px){.champ-hero{padding:32px 0}.champ-card{padding:14px}.admin-tools{grid-template-columns:1fr}.champ-topnav a{font-size:12px;padding:11px 10px}.champ-content{width:94vw}.champ-hero .container{width:94vw}.champ-table{font-size:12px}}
+/* =====================================================
+   CRONOS RACING
+   CAMPEONATO ANUAL 2027
+   VERSION 20
+   ===================================================== */
 
-/* V17 · captura progresiva de vueltas y clasificación automática */
-.champ-entry-form{margin:14px 0;padding:18px;border:1px solid #364458;border-radius:14px;background:#0b111b;}
-.champ-entry-form h3{font-size:24px;}
-.champ-entry-form input,.champ-entry-form select{width:100%;min-width:0;}
-.champ-entry-form .champ-action-row{display:flex;gap:8px;flex-wrap:wrap;}
-.champ-group h4{color:#f3f6fc;}
-@media(max-width:600px){.champ-entry-form{padding:12px}.champ-entry-form .champ-btn{min-height:42px}.champ-entry-form h3{font-size:22px}}
 
-/* CRONOS RACING V18 - separadores de tandas y navegacion de 20 pilotos */
-.cr-tanda { margin: 18px 0 23px; padding: 12px; background: #090f19; border: 1px solid #293b50; border-radius: 12px; }
-.cr-tanda + .cr-tanda { margin-top: 28px; }
-.cr-tanda h4 { margin: 0 0 12px; font: 800 15px Arial, sans-serif; text-transform: uppercase; color: #f5f7fb; border-left: 4px solid #f52232; padding: 5px 10px; }
-.cr-tanda h4 span { font-size: 12px; color: #b7c7d8; font-weight: 500; text-transform: none; }
-.cr-pages { display: flex; align-items: center; justify-content: center; gap: 15px; padding: 16px 0; flex-wrap: wrap; }
-.cr-pages button { color: white; background: #df1425; border: 0; border-radius: 10px; padding: 10px 18px; min-width: 48px; font-size: 21px; cursor: pointer; }
-.cr-pages button:disabled { opacity: .28; cursor: not-allowed; }
-.cr-pages span { text-align: center; color: #dbe6f5; font-size: 12px; }
-@media (max-width: 600px) { .cr-tanda { padding: 7px; } .cr-pages { gap: 6px; } .cr-pages button { min-width: 42px; padding: 8px 10px; } }
+/* =====================================================
+   01. VARIABLES Y COLORES CORPORATIVOS
+   ===================================================== */
 
-/* V19: administración cómoda en Android */
-.cr-campeonatos.app-mode .champ-entry-form{padding:14px;margin:12px 0}
-.cr-campeonatos.app-mode .admin-card{padding:14px}
-.cr-campeonatos.app-mode .champ-btn{min-height:43px}
-.cr-campeonatos.app-mode .admin-form label{font-size:14px}
-.cr-campeonatos.app-mode .champ-hero{padding:12px 0 10px}
-.cr-campeonatos.app-mode .champ-hero h1{font-size:29px;margin:6px 0}
-.cr-campeonatos.app-mode .champ-hero p{font-size:12px;margin:0}
-.cr-campeonatos.app-mode .champ-topnav{display:none}
-@media(max-width:600px){.champ-action-row .champ-btn{flex:1 1 42%}.champ-table{font-size:12px}}
+.cr-campeonatos {
+    --cr-bg: #07090d;
+    --cr-panel: #111923;
+    --cr-panel-dark: #090f19;
+    --cr-panel-light: #182333;
+    --cr-border: #304052;
+    --cr-red: #ed1c2e;
+    --cr-blue: #2878db;
+    --cr-blue-light: #72afff;
+    --cr-white: #f7f8fb;
+    --cr-muted: #a8b7ca;
+    --cr-green: #69e2a0;
+    --cr-gold: #e4bd60;
+    --cr-silver: #c0c9d5;
+    --cr-bronze: #c18a60;
+    --cr-radius: 14px;
+
+    color-scheme: dark;
+    background: var(--cr-bg);
+    color: var(--cr-white);
+}
+
+.cr-campeonatos *,
+.cr-campeonatos *::before,
+.cr-campeonatos *::after {
+    box-sizing: border-box;
+}
+
+.cr-campeonatos [hidden] {
+    display: none !important;
+}
+
+.cr-campeonatos button,
+.cr-campeonatos input,
+.cr-campeonatos select,
+.cr-campeonatos textarea {
+    font-family: inherit;
+}
+
+.cr-campeonatos button:focus-visible,
+.cr-campeonatos a:focus-visible {
+    outline: 2px solid var(--cr-blue-light);
+    outline-offset: 3px;
+}
+
+
+/* =====================================================
+   02. CONTENEDOR PRINCIPAL
+   ===================================================== */
+
+.champ-main {
+    min-height: 72vh;
+    background: var(--cr-bg);
+    color: var(--cr-white);
+}
+
+.champ-content {
+    padding-top: 25px;
+    padding-bottom: 60px;
+}
+
+.champ-section {
+    scroll-margin-top: 100px;
+    margin: 36px 0 55px;
+    min-width: 0;
+}
+
+.champ-heading {
+    margin-bottom: 24px;
+}
+
+.champ-heading h2 {
+    font-size: clamp(26px, 4vw, 42px);
+    font-weight: 800;
+    line-height: 1.15;
+    margin: 6px 0 10px;
+    letter-spacing: -0.025em;
+}
+
+.champ-heading p {
+    color: var(--cr-muted);
+    max-width: 850px;
+    line-height: 1.6;
+    margin: 8px 0;
+}
+
+.champ-kicker {
+    display: inline-block;
+    color: var(--cr-blue-light);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+
+.hint {
+    color: var(--cr-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* =====================================================
+   03. PORTADA DEL CAMPEONATO
+   ===================================================== */
+
+.champ-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 65px 0 45px;
+
+    background:
+        radial-gradient(
+            ellipse at 85% 15%,
+            rgba(37, 112, 207, 0.24),
+            transparent 45%
+        ),
+        linear-gradient(
+            115deg,
+            #080b11 20%,
+            #0e1e35 65%,
+            #290f19 100%
+        );
+
+    border-bottom: 1px solid var(--cr-border);
+}
+
+.champ-hero::after {
+    content: "";
+    position: absolute;
+    right: -100px;
+    bottom: -180px;
+    width: 420px;
+    height: 420px;
+    border: 1px solid rgba(255,255,255,0.05);
+    transform: rotate(35deg);
+    pointer-events: none;
+}
+
+.champ-hero .container {
+    position: relative;
+    z-index: 1;
+}
+
+.champ-hero h1 {
+    font-size: clamp(34px, 6vw, 72px);
+    line-height: 1.02;
+    font-weight: 900;
+    letter-spacing: -0.045em;
+    margin: 15px 0;
+}
+
+.champ-hero h1 span {
+    color: var(--cr-red);
+}
+
+.champ-hero p {
+    max-width: 750px;
+    color: #c7d0de;
+    line-height: 1.6;
+    font-size: 16px;
+}
+
+.season-title {
+    font-size: clamp(21px, 3vw, 36px);
+    font-weight: 800;
+    color: var(--cr-blue-light);
+    letter-spacing: 0.12em;
+    margin: 12px 0;
+}
+
+.season-disciplines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 22px;
+}
+
+.season-disciplines span {
+    background: rgba(255,255,255,0.045);
+    border: 1px solid #435369;
+    color: #e6edf7;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+}
+
+
+/* =====================================================
+   04. NAVEGACION Y BOTONES
+   ===================================================== */
+
+.champ-topnav {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    margin-top: 28px;
+}
+
+.champ-topnav a,
+.champ-btn {
+    appearance: none;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+
+    background: var(--cr-red);
+    border: 1px solid transparent;
+    border-radius: 9px;
+
+    color: white !important;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.35;
+
+    padding: 12px 16px;
+    text-decoration: none;
+    cursor: pointer;
+
+    transition:
+        background 0.18s ease,
+        border-color 0.18s ease,
+        transform 0.18s ease;
+}
+
+.champ-topnav a:not(:first-child) {
+    background: #172333;
+    border-color: #34445a;
+}
+
+.champ-topnav a:hover,
+.champ-btn:hover:not(:disabled) {
+    background: #c91425;
+    border-color: #ff6574;
+}
+
+.champ-topnav a:active,
+.champ-btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.champ-btn.muted,
+.champ-btn.secondary {
+    background: #263243;
+    border-color: #3c4d63;
+}
+
+.champ-btn.blue {
+    background: var(--cr-blue);
+}
+
+.champ-btn.success {
+    background: #16754d;
+}
+
+.champ-btn.danger {
+    background: #a72030;
+}
+
+.champ-btn.small {
+    font-size: 12px;
+    padding: 7px 11px;
+}
+
+.champ-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+
+/* =====================================================
+   05. TARJETAS GENERALES
+   ===================================================== */
+
+.champ-list {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+
+    gap: 18px;
+}
+
+.champ-card,
+.admin-card {
+    background: var(--cr-panel);
+    border: 1px solid var(--cr-border);
+    border-radius: var(--cr-radius);
+    padding: 22px;
+    min-width: 0;
+}
+
+.champ-card h3 {
+    font-size: clamp(19px, 2vw, 25px);
+    line-height: 1.2;
+    font-weight: 800;
+    margin: 8px 0 15px;
+}
+
+.champ-card h4 {
+    font-size: 16px;
+    margin: 16px 0 12px;
+}
+
+.champ-card p {
+    color: #c4cfdd;
+    line-height: 1.6;
+}
+
+.champ-card > .champ-scroll {
+    margin-top: 14px;
+}
+
+.champ-empty {
+    padding: 22px;
+    background: #101825;
+    border: 1px dashed #384558;
+    border-radius: 12px;
+    color: #b8c7d9;
+    text-align: center;
+}
+
+.champ-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    font-size: 11px;
+    font-weight: 800;
+    padding: 6px 10px;
+
+    background: #132c45;
+    border: 1px solid #29445e;
+    border-radius: 5px;
+
+    color: #b1dbff;
+    margin-right: 6px;
+    margin-bottom: 8px;
+}
+
+.champ-pill.red {
+    background: #501925;
+    border-color: #783040;
+    color: #ffd2d6;
+}
+
+.champ-pill.green {
+    background: #123e2e;
+    border-color: #265e49;
+    color: #b9f9d6;
+}
+
+.champ-pill.pro {
+    background: #143b6d;
+    border-color: #3165a4;
+    color: #b9d9ff;
+}
+
+.champ-pill.rookie {
+    background: #263241;
+    border-color: #49576a;
+    color: #e0e7f0;
+}
+
+.champ-pill.gold {
+    background: #3c321a;
+    border-color: #776132;
+    color: var(--cr-gold);
+}
+
+
+/* =====================================================
+   06. SELECTOR Y ESTADISTICAS DE TEMPORADA
+   ===================================================== */
+
+.season-selector {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 15px 0 20px;
+}
+
+.season-selector label {
+    color: var(--cr-muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.season-selector select {
+    min-width: 120px;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.season-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.season-stat {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 20px;
+
+    background: var(--cr-panel);
+    border: 1px solid var(--cr-border);
+    border-top: 3px solid var(--cr-blue);
+    border-radius: 12px;
+}
+
+.season-stat span {
+    color: var(--cr-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.season-stat strong {
+    color: var(--cr-white);
+    font-size: clamp(27px, 4vw, 40px);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+
+.season-stat:nth-child(2) {
+    border-top-color: var(--cr-red);
+}
+
+.season-stat:nth-child(3) {
+    border-top-color: #6087bb;
+}
+
+.season-stat:nth-child(4) {
+    border-top-color: #8b9ab0;
+}
+
+
+/* =====================================================
+   07. CALENDARIO ANUAL
+   ===================================================== */
+
+.annual-calendar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 13px;
+    margin-bottom: 30px;
+}
+
+.calendar-month,
+.calendar-card {
+    position: relative;
+    min-width: 0;
+    min-height: 160px;
+    padding: 17px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+
+    background: var(--cr-panel);
+    border: 1px solid var(--cr-border);
+    border-top: 3px solid #65768c;
+    border-radius: 12px;
+
+    transition: border-color 0.2s ease;
+}
+
+.calendar-month:hover,
+.calendar-card:hover {
+    border-color: var(--cr-blue-light);
+}
+
+.calendar-month.official,
+.calendar-card.official {
+    border-top-color: var(--cr-blue);
+}
+
+.calendar-month.special,
+.calendar-card.special {
+    border-top-color: #8b9ab0;
+}
+
+.calendar-month.grand-final,
+.calendar-card.grand-final,
+.calendar-month.final,
+.calendar-card.final {
+    border-top-color: var(--cr-gold);
+    background: linear-gradient(145deg, #17202d, #191811);
+}
+
+.calendar-month.completed,
+.calendar-card.completed {
+    border-top-color: var(--cr-green);
+}
+
+.calendar-month.active,
+.calendar-card.active {
+    border-color: var(--cr-red);
+}
+
+.calendar-month h3,
+.calendar-card h3 {
+    font-size: 17px;
+    margin: 0;
+    font-weight: 800;
+}
+
+.calendar-month p,
+.calendar-card p {
+    font-size: 13px;
+    color: var(--cr-muted);
+    margin: 0;
+    line-height: 1.5;
+}
+
+.month-name {
+    font-size: 11px;
+    color: var(--cr-blue-light);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 900;
+}
+
+.calendar-month .champ-btn,
+.calendar-card .champ-btn {
+    margin-top: auto;
+    font-size: 12px;
+    padding: 8px 10px;
+}
+
+.calendar-status {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--cr-muted);
+}
+
+.calendar-status.active {
+    color: var(--cr-green);
+}
+
+.calendar-status.completed {
+    color: var(--cr-blue-light);
+}
+
+
+/* =====================================================
+   08. FORMULARIOS Y FILTROS
+   ===================================================== */
+
+.cr-campeonatos .champ-main input:not([type="checkbox"]):not([type="radio"]),
+.cr-campeonatos .champ-main select,
+.cr-campeonatos .champ-main textarea {
+    max-width: 100%;
+    min-width: 0;
+
+    background: #080e17;
+    color: var(--cr-white);
+    border: 1px solid #405068;
+    border-radius: 8px;
+
+    padding: 11px 13px;
+    font: inherit;
+    font-size: 14px;
+}
+
+.cr-campeonatos .champ-main input::placeholder,
+.cr-campeonatos .champ-main textarea::placeholder {
+    color: #8190a5;
+}
+
+.cr-campeonatos .champ-main input:focus,
+.cr-campeonatos .champ-main select:focus,
+.cr-campeonatos .champ-main textarea:focus {
+    border-color: var(--cr-blue-light);
+    outline: 2px solid rgba(40,120,219,0.18);
+}
+
+.cr-campeonatos input[type="checkbox"],
+.cr-campeonatos input[type="radio"] {
+    accent-color: var(--cr-blue);
+    width: 17px;
+    height: 17px;
+    cursor: pointer;
+}
+
+.ranking-toolbar,
+.championship-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 11px;
+    margin: 15px 0 20px;
+    padding: 15px;
+
+    background: var(--cr-panel-dark);
+    border: 1px solid var(--cr-border);
+    border-radius: 10px;
+}
+
+.ranking-toolbar label,
+.championship-filters label {
+    font-size: 13px;
+    color: var(--cr-muted);
+    font-weight: 700;
+}
+
+.ranking-toolbar input {
+    flex: 1 1 180px;
+}
+
+.ranking-toolbar select,
+.championship-filters select {
+    flex: 1 1 150px;
+}
+
+.ranking-toolbar #liveRanking {
+    margin-left: auto;
+}
+
+
+/* =====================================================
+   09. TABLAS DE CLASIFICACION
+   ===================================================== */
+
+.champ-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #43546b #0a1018;
+}
+
+.champ-scroll::-webkit-scrollbar {
+    height: 7px;
+}
+
+.champ-scroll::-webkit-scrollbar-thumb {
+    background: #43546b;
+    border-radius: 10px;
+}
+
+.champ-table {
+    width: 100%;
+    min-width: 540px;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.champ-table th,
+.champ-table td {
+    padding: 12px 10px;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid #263348;
+}
+
+.champ-table th {
+    background: #182333;
+    color: #b8c7d9;
+    font-size: 11px;
+    letter-spacing: 0.055em;
+    font-weight: 800;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.champ-table td {
+    color: #e6edf6;
+}
+
+.champ-table tbody tr:nth-child(even) {
+    background: rgba(255,255,255,0.018);
+}
+
+.champ-table tbody tr:hover {
+    background: rgba(45,118,218,0.075);
+}
+
+.champ-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.champ-table td:first-child {
+    font-weight: 900;
+    width: 55px;
+    text-align: center;
+}
+
+.champ-table a,
+.pilot-link {
+    color: #a7cbff;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.champ-table a:hover,
+.pilot-link:hover {
+    color: white;
+    text-decoration: underline;
+}
+
+button.pilot-link {
+    appearance: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: inherit;
+    font-family: inherit;
+    text-align: left;
+}
+
+.champ-table .champ-best,
+.champ-best {
+    color: var(--cr-green);
+    font-weight: 900;
+}
+
+.champ-table .champ-worst,
+.champ-worst {
+    color: #ff7885;
+    font-weight: 900;
+}
+
+.champ-table .cr-gap,
+.cr-gap {
+    font-variant-numeric: tabular-nums;
+    color: #b6c4d6;
+    white-space: nowrap;
+}
+
+.champ-table .points-cell {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--cr-white);
+}
+
+.champ-table .position-first,
+.champ-table .rank-1 {
+    color: var(--cr-gold);
+    font-weight: 900;
+}
+
+.champ-table .position-second,
+.champ-table .rank-2 {
+    color: var(--cr-silver);
+    font-weight: 900;
+}
+
+.champ-table .position-third,
+.champ-table .rank-3 {
+    color: var(--cr-bronze);
+    font-weight: 900;
+}
+
+
+/* =====================================================
+   10. RANKING ANUAL
+   ===================================================== */
+
+#ranking-anual > .champ-card {
+    margin-bottom: 18px;
+}
+
+.annual-table {
+    min-width: 840px;
+}
+
+.annual-table td:last-child {
+    color: var(--cr-white);
+    font-size: 17px;
+    font-weight: 900;
+    text-align: right;
+}
+
+.annual-table th:last-child {
+    text-align: right;
+}
+
+.annual-table td:nth-child(2) {
+    font-weight: 700;
+}
+
+.category-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin: 18px 0;
+}
+
+.category-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+}
+
+.category-heading h3 {
+    margin: 0;
+}
+
+.category-heading .champ-pill {
+    margin: 0;
+}
+
+.pro-ranking {
+    border-top: 3px solid var(--cr-blue);
+}
+
+.rookie-ranking {
+    border-top: 3px solid #8492a6;
+}
+
+.pro-ranking .category-heading .champ-pill {
+    background: #143b6d;
+    color: #c1deff;
+}
+
+.rookie-ranking .category-heading .champ-pill {
+    background: #303d50;
+    color: #e2e8f2;
+}
+
+.category-grid .champ-table {
+    min-width: 360px;
+}
+
+.category-grid .champ-table td:last-child {
+    font-size: 16px;
+    font-weight: 900;
+    text-align: right;
+}
+
+.category-grid .champ-table th:last-child {
+    text-align: right;
+}
+
+.category-grid .champ-table td:nth-child(3) {
+    color: #abc5e6;
+    white-space: nowrap;
+}
+
+.category-grid .champ-table tbody tr:nth-child(1) td:first-child {
+    color: var(--cr-gold);
+}
+
+.category-grid .champ-table tbody tr:nth-child(2) td:first-child {
+    color: var(--cr-silver);
+}
+
+.category-grid .champ-table tbody tr:nth-child(3) td:first-child {
+    color: var(--cr-bronze);
+}
+
+
+/* =====================================================
+   11. PUNTOS POR VALIDA
+   ===================================================== */
+
+.season-table {
+    min-width: 760px;
+}
+
+.season-table th,
+.season-table td {
+    text-align: center;
+}
+
+.season-table th:nth-child(2),
+.season-table td:nth-child(2) {
+    text-align: left;
+}
+
+.season-table td:last-child {
+    background: rgba(40,120,219,0.10);
+    font-size: 17px;
+    color: white;
+    font-weight: 900;
+}
+
+.season-table th:last-child {
+    background: #20354f;
+}
+
+.point-gold,
+.point-silver,
+.point-bronze,
+.point-normal,
+.point-zero {
+    display: inline-block;
+    min-width: 30px;
+    padding: 5px 7px;
+    border-radius: 4px;
+    text-align: center;
+    font-weight: 800;
+}
+
+.point-gold {
+    background: #493b20;
+    color: #f2cf7b;
+}
+
+.point-silver {
+    background: #303c4a;
+    color: #dce4ee;
+}
+
+.point-bronze {
+    background: #432d22;
+    color: #e2ac80;
+}
+
+.point-normal {
+    background: #162b44;
+    color: #a9ceff;
+}
+
+.point-zero {
+    color: #8290a3;
+}
+
+
+/* =====================================================
+   12. CAMPEONATOS Y PISTAS
+   ===================================================== */
+
+#results {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.champ-track {
+    border-top: 1px solid var(--cr-border);
+    margin-top: 18px;
+    padding-top: 13px;
+}
+
+.champ-track summary {
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 800;
+    list-style-position: inside;
+    padding: 9px 0;
+    color: var(--cr-white);
+}
+
+.champ-track summary:hover {
+    color: var(--cr-blue-light);
+}
+
+.champ-group {
+    background: var(--cr-panel-dark);
+    border: 1px solid #29384b;
+    border-radius: 10px;
+    padding: 13px;
+    margin: 12px 0;
+    min-width: 0;
+}
+
+.champ-group h4 {
+    margin: 0 0 12px;
+    color: #f3f6fc;
+}
+
+.champ-group .champ-table td {
+    white-space: nowrap;
+}
+
+
+/* =====================================================
+   13. GRUPOS DE CINCO PILOTOS
+   ===================================================== */
+
+.cr-tanda {
+    margin: 18px 0 23px;
+    padding: 13px;
+
+    background: #090f19;
+    border: 1px solid #293b50;
+    border-radius: 10px;
+    min-width: 0;
+}
+
+.cr-tanda + .cr-tanda {
+    margin-top: 26px;
+}
+
+.cr-tanda h4 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #f5f7fb;
+
+    border-left: 4px solid var(--cr-red);
+    padding: 5px 10px;
+}
+
+.cr-tanda h4 span {
+    font-size: 12px;
+    color: #b7c7d8;
+    font-weight: 500;
+    text-transform: none;
+}
+
+.cr-tanda .champ-table td {
+    white-space: nowrap;
+}
+
+.cr-pages {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 16px 0;
+}
+
+.cr-pages button {
+    background: var(--cr-red);
+    color: white;
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 17px;
+    min-width: 46px;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.cr-pages button:disabled {
+    opacity: 0.28;
+    cursor: not-allowed;
+}
+
+.cr-pages span {
+    text-align: center;
+    color: #dbe6f5;
+    font-size: 12px;
+}
+
+
+/* =====================================================
+   14. DIRECTORIO DE PILOTOS
+   ===================================================== */
+
+.pilot-search {
+    display: flex;
+    margin: 16px 0 22px;
+}
+
+.pilot-search input {
+    width: 100%;
+    max-width: 600px !important;
+}
+
+.pilot-directory {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 14px;
+}
+
+.pilot-directory > .champ-empty {
+    grid-column: 1 / -1;
+}
+
+.pilot-card {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-width: 0;
+
+    border: 1px solid var(--cr-border);
+    border-radius: 12px;
+    padding: 16px;
+
+    background: var(--cr-panel);
+    color: var(--cr-white);
+    text-align: left;
+
+    transition: border-color 0.18s ease;
+}
+
+button.pilot-card,
+a.pilot-card {
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.pilot-card:hover {
+    border-color: var(--cr-blue-light);
+}
+
+.pilot-card h3 {
+    font-size: 16px;
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+}
+
+.pilot-card p {
+    color: var(--cr-muted);
+    font-size: 12px;
+    margin: 0 0 5px;
+}
+
+.pilot-card .pilot-avatar {
+    width: 58px;
+    height: 58px;
+    font-size: 19px;
+    border-radius: 10px;
+}
+
+.pilot-card-info {
+    min-width: 0;
+    flex: 1;
+}
+
+
+/* =====================================================
+   15. PERFIL INDIVIDUAL DEL PILOTO
+   ===================================================== */
+
+.pilot-profile {
+    margin-top: 24px;
+    padding: 28px;
+    scroll-margin-top: 100px;
+}
+
+.pilot-profile-header {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding-bottom: 25px;
+    border-bottom: 1px solid var(--cr-border);
+}
+
+.pilot-avatar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 110px;
+    height: 110px;
+
+    background: linear-gradient(145deg, #20354e, #111923);
+    border: 2px solid #3f638d;
+    border-radius: 16px;
+    overflow: hidden;
+
+    color: #b8d6ff;
+    font-size: 36px;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.pilot-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pilot-identity {
+    flex: 1;
+    min-width: 0;
+}
+
+.pilot-identity h2 {
+    font-size: clamp(24px, 4vw, 39px);
+    font-weight: 900;
+    margin: 7px 0;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.pilot-license {
+    color: var(--cr-blue-light);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+#profileNickname {
+    color: var(--cr-muted);
+    margin: 5px 0 10px;
+    font-size: 14px;
+}
+
+.pilot-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+    margin: 24px 0;
+}
+
+.pilot-stat {
+    background: var(--cr-panel-dark);
+    border: 1px solid #2c3b4e;
+    border-radius: 10px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+
+    padding: 18px 8px;
+    text-align: center;
+}
+
+.pilot-stat strong {
+    font-size: clamp(23px, 3vw, 32px);
+    font-weight: 900;
+    color: var(--cr-white);
+    font-variant-numeric: tabular-nums;
+}
+
+.pilot-stat span {
+    font-size: 11px;
+    color: var(--cr-muted);
+}
+
+.pilot-profile > h3 {
+    margin: 30px 0 15px;
+    padding-left: 11px;
+    border-left: 3px solid var(--cr-blue);
+}
+
+
+/* =====================================================
+   16. EVOLUCION DEPORTIVA
+   ===================================================== */
+
+.profile-progress {
+    padding: 18px;
+    background: var(--cr-panel-dark);
+    border: 1px solid #2d3c4e;
+    border-radius: 10px;
+    min-width: 0;
+}
+
+.profile-progress canvas,
+.profile-progress svg {
+    display: block;
+    max-width: 100%;
+}
+
+.progress-row {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr) 55px;
+    align-items: center;
+    gap: 12px;
+    margin: 11px 0;
+}
+
+.progress-label {
+    font-size: 12px;
+    color: var(--cr-muted);
+}
+
+.progress-track {
+    background: #223045;
+    height: 15px;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    max-width: 100%;
+    background: linear-gradient(90deg, #235fa8, #4a97ef);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+.progress-value {
+    color: #e7edf6;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: right;
+}
+
+
+/* =====================================================
+   17. HISTORIAL Y RECONOCIMIENTOS
+   ===================================================== */
+
+#profileCategoryHistory {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.category-history-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    min-width: 120px;
+    padding: 12px;
+    border: 1px solid var(--cr-border);
+    background: var(--cr-panel-dark);
+    border-radius: 8px;
+}
+
+.category-history-item small {
+    color: var(--cr-muted);
+}
+
+.pilot-achievements {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+
+    gap: 12px;
+}
+
+.achievement-card {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    align-items: center;
+
+    text-align: center;
+    background: var(--cr-panel-dark);
+    border: 1px solid #3e4857;
+    border-radius: 11px;
+    padding: 20px 12px;
+}
+
+.achievement-icon {
+    font-size: 34px;
+    color: var(--cr-gold);
+}
+
+.achievement-card strong {
+    font-size: 14px;
+}
+
+.achievement-card small {
+    color: var(--cr-muted);
+    font-size: 11px;
+}
+
+
+/* =====================================================
+   18. GRAN FINAL CRONOS
+   ===================================================== */
+
+.final-disciplines {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.final-disciplines .champ-card {
+    position: relative;
+    border-top: 3px solid var(--cr-blue);
+    background: linear-gradient(145deg, #162231, #10151e);
+}
+
+.final-disciplines .champ-card:nth-child(1) {
+    border-top-color: var(--cr-red);
+}
+
+.final-disciplines .champ-card:nth-child(2) {
+    border-top-color: var(--cr-blue);
+}
+
+.final-disciplines .champ-card:nth-child(3) {
+    border-top-color: var(--cr-gold);
+}
+
+.final-disciplines h3 {
+    margin: 12px 0;
+    font-size: 22px;
+}
+
+.final-disciplines p {
+    margin: 8px 0 15px;
+}
+
+.final-disciplines strong {
+    display: block;
+    color: var(--cr-gold);
+    font-size: 15px;
+}
+
+#gran-final > .champ-card {
+    border-top: 3px solid var(--cr-gold);
+}
+
+#grandFinalBody td:last-child {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--cr-gold);
+}
+
+
+/* =====================================================
+   19. ADMINISTRACION GENERAL
+   ===================================================== */
+
+.admin-card {
+    padding: 24px;
+}
+
+.admin-form {
+    display: grid;
+    gap: 13px;
+    padding: 16px 0;
+    min-width: 0;
+}
+
+.admin-form h3 {
+    font-size: 21px;
+    font-weight: 800;
+    margin: 0 0 8px;
+}
+
+.admin-form label {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #dce5f1;
+}
+
+.admin-form input:not([type="checkbox"]):not([type="radio"]),
+.admin-form select,
+.admin-form textarea {
+    width: 100%;
+    min-width: 0;
+}
+
+.admin-form textarea {
+    resize: vertical;
+}
+
+.admin-form .champ-btn {
+    min-height: 42px;
+}
+
+.admin-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    align-items: start;
+}
+
+.admin-tools > .admin-form {
+    min-width: 0;
+}
+
+.admin-session {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    padding: 13px 15px;
+    margin: 15px 0 20px;
+    background: #10251e;
+    border: 1px solid #294c3e;
+    border-radius: 9px;
+}
+
+.admin-session p {
+    font-size: 13px;
+    margin: 0;
+    color: #b9e4d1;
+    overflow-wrap: anywhere;
+}
+
+#loginForm {
+    max-width: 480px;
+}
+
+#editDetails {
+    min-width: 0;
+}
+
+
+/* =====================================================
+   20. MODULOS ADMINISTRATIVOS
+   ===================================================== */
+
+.admin-module {
+    margin-top: 24px;
+    padding: 20px;
+    border: 1px solid var(--cr-border);
+    border-left: 3px solid var(--cr-blue);
+    border-radius: 12px;
+    background: var(--cr-panel-dark);
+    min-width: 0;
+}
+
+.admin-module h3 {
+    font-size: 22px;
+    font-weight: 800;
+    margin: 0 0 15px;
+}
+
+.admin-module .admin-form {
+    padding: 10px 0;
+}
+
+.admin-module .champ-table {
+    min-width: 560px;
+}
+
+.admin-module .champ-action-row {
+    margin-top: 18px;
+}
+
+.admin-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+}
+
+.admin-form-grid .full-width {
+    grid-column: 1 / -1;
+}
+
+.admin-check {
+    display: flex !important;
+    align-items: center;
+    gap: 9px;
+    line-height: 1.5;
+}
+
+.admin-check input {
+    flex-shrink: 0;
+}
+
+.admin-note {
+    padding: 13px;
+    background: #17263a;
+    color: #b9d2f1;
+    border: 1px solid #304966;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.admin-warning {
+    padding: 13px;
+    background: #2d2617;
+    border: 1px solid #5d4c2a;
+    color: #f0d49a;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* =====================================================
+   21. REGISTRO DE VUELTAS Y TIEMPOS
+   ===================================================== */
+
+.champ-entry-form {
+    margin: 14px 0;
+    padding: 18px;
+    border: 1px solid #364458;
+    border-radius: 12px;
+    background: #0b111b;
+}
+
+.champ-entry-form h3 {
+    font-size: 21px;
+    margin: 0 0 7px;
+}
+
+.champ-entry-form input,
+.champ-entry-form select {
+    width: 100%;
+    min-width: 0;
+}
+
+.champ-action-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 8px 0 16px;
+}
+
+.champ-action-row button {
+    padding: 10px 12px;
+    font-size: 12px;
+}
+
+.champ-entry-form input[name="lap"] {
+    font-size: 21px !important;
+    font-weight: 800 !important;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.07em;
+}
+
+
+/* =====================================================
+   22. RESULTADOS OFICIALES
+   ===================================================== */
+
+.official-results {
+    margin: 20px 0;
+    border-top: 1px solid var(--cr-border);
+    padding-top: 18px;
+}
+
+.official-result-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--cr-border);
+}
+
+.official-result-row:last-child {
+    border-bottom: 0;
+}
+
+.official-result-row .result-name {
+    flex: 1;
+    font-weight: 700;
+}
+
+.official-result-row .result-points {
+    font-size: 18px;
+    font-weight: 900;
+}
+
+.result-provisional {
+    color: var(--cr-gold);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.result-official {
+    color: var(--cr-green);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+
+/* =====================================================
+   23. MENSAJES DEL SISTEMA
+   ===================================================== */
+
+#crStatus:not(:empty),
+#adminMsg:not(:empty) {
+    padding: 12px 14px;
+    color: #cbd9ec;
+    background: #101c2b;
+    border: 1px solid #2f425c;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+#adminMsg:not(:empty) {
+    margin-top: 16px;
+}
+
+.status-success {
+    color: var(--cr-green) !important;
+    border-color: #295743 !important;
+    background: #11291f !important;
+}
+
+.status-error {
+    color: #ffadb5 !important;
+    border-color: #73313b !important;
+    background: #32171c !important;
+}
+
+
+/* =====================================================
+   24. MODO RANKING EN VIVO Y OBS
+   ===================================================== */
+
+/*
+   El JavaScript activara live-mode.
+   Estas reglas solo definen su apariencia.
+*/
+
+.cr-campeonatos.live-mode .site-header,
+.cr-campeonatos.live-mode .champ-footer,
+.cr-campeonatos.live-mode .champ-hero,
+.cr-campeonatos.live-mode #admin,
+.cr-campeonatos.live-mode #proximos,
+.cr-campeonatos.live-mode #resumen-temporada,
+.cr-campeonatos.live-mode #resultados,
+.cr-campeonatos.live-mode #pilotos,
+.cr-campeonatos.live-mode #gran-final,
+.cr-campeonatos.live-mode .ranking-toolbar,
+.cr-campeonatos.live-mode .cr-chat,
+.cr-campeonatos.live-mode .cr-chat-toggle,
+.cr-campeonatos.live-mode #crStatus {
+    display: none !important;
+}
+
+.cr-campeonatos.live-mode .champ-content {
+    width: 96%;
+    max-width: none;
+    padding: 15px 0;
+}
+
+.cr-campeonatos.live-mode #ranking-anual {
+    margin: 0;
+}
+
+.cr-campeonatos.live-mode #ranking-anual h2 {
+    font-size: clamp(28px, 4vw, 55px);
+}
+
+.cr-campeonatos.live-mode .category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cr-campeonatos.live-mode .champ-table {
+    font-size: clamp(15px, 1.5vw, 23px);
+}
+
+.cr-campeonatos.live-mode .champ-table th {
+    font-size: clamp(12px, 1.2vw, 17px);
+}
+
+.cr-campeonatos.live-mode .champ-table td {
+    padding: 15px 10px;
+}
+
+.cr-campeonatos.live-mode .champ-card {
+    background: #0d1420;
+}
+
+.cr-campeonatos.live-mode .category-grid h3 {
+    font-size: clamp(23px, 3vw, 38px);
+}
+
+
+/* =====================================================
+   25. MODO APLICACION ANDROID
+   ===================================================== */
+
+.cr-campeonatos.app-mode .site-header,
+.cr-campeonatos.app-mode .champ-footer,
+.cr-campeonatos.app-mode .cr-chat,
+.cr-campeonatos.app-mode .cr-chat-toggle {
+    display: none !important;
+}
+
+.cr-campeonatos.app-mode .champ-hero {
+    padding: 12px 0 10px;
+}
+
+.cr-campeonatos.app-mode .champ-hero h1 {
+    font-size: 29px;
+    margin: 6px 0;
+}
+
+.cr-campeonatos.app-mode .champ-hero p {
+    font-size: 12px;
+    margin: 0;
+}
+
+.cr-campeonatos.app-mode .season-title {
+    font-size: 17px;
+}
+
+.cr-campeonatos.app-mode .season-disciplines {
+    margin-top: 12px;
+}
+
+.cr-campeonatos.app-mode .champ-topnav {
+    display: none;
+}
+
+.cr-campeonatos.app-mode .champ-content {
+    padding-top: 0;
+}
+
+.cr-campeonatos.app-mode .champ-entry-form {
+    padding: 14px;
+    margin: 12px 0;
+}
+
+.cr-campeonatos.app-mode .admin-card {
+    padding: 14px;
+}
+
+.cr-campeonatos.app-mode .champ-btn {
+    min-height: 43px;
+}
+
+.cr-campeonatos.app-mode .admin-form label {
+    font-size: 14px;
+}
+
+.cr-campeonatos.app-mode .champ-section {
+    margin: 22px 0 30px;
+}
+
+
+/* =====================================================
+   26. PIE DE PAGINA
+   ===================================================== */
+
+.champ-footer {
+    background: #06080b;
+    border-top: 1px solid #263344;
+    padding: 28px 0;
+    color: var(--cr-muted);
+}
+
+.champ-footer img {
+    max-width: 170px;
+    max-height: 55px;
+    object-fit: contain;
+}
+
+.champ-footer p {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.champ-footer a {
+    color: #9cc5ff;
+    text-decoration: none;
+}
+
+.champ-footer a:hover {
+    text-decoration: underline;
+}
+
+
+/* =====================================================
+   27. TABLETS Y COMPUTADORES PEQUENOS
+   ===================================================== */
+
+@media (max-width: 1050px) {
+
+    .annual-calendar {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pilot-stat-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .category-grid {
+        gap: 12px;
+    }
+
+    .category-grid .champ-card {
+        padding: 15px;
+    }
+}
+
+
+/* =====================================================
+   28. CELULARES
+   ===================================================== */
+
+@media (max-width: 750px) {
+
+    .champ-content,
+    .champ-hero .container {
+        width: 94%;
+    }
+
+    .champ-hero {
+        padding: 34px 0 25px;
+    }
+
+    .champ-hero h1 {
+        font-size: clamp(30px, 8vw, 47px);
+    }
+
+    .champ-hero p {
+        font-size: 14px;
+    }
+
+    .champ-section {
+        margin: 25px 0 38px;
+        scroll-margin-top: 75px;
+    }
+
+    .champ-heading {
+        margin-bottom: 17px;
+    }
+
+    .champ-heading h2 {
+        font-size: 27px;
+    }
+
+    .champ-card,
+    .admin-card {
+        padding: 14px;
+        border-radius: 11px;
+    }
+
+    .champ-topnav {
+        gap: 7px;
+        margin-top: 20px;
+    }
+
+    .champ-topnav a {
+        flex: 1 1 calc(33.33% - 7px);
+        font-size: 11px;
+        padding: 11px 7px;
+        text-align: center;
+    }
+
+    .season-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .season-stat {
+        padding: 15px;
+    }
+
+    .season-stat span {
+        font-size: 12px;
+    }
+
+    .annual-calendar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .calendar-month,
+    .calendar-card {
+        padding: 12px;
+        min-height: 135px;
+    }
+
+    .calendar-month h3,
+    .calendar-card h3 {
+        font-size: 15px;
+    }
+
+    .calendar-month p,
+    .calendar-card p {
+        font-size: 12px;
+    }
+
+    .category-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .category-grid .champ-table {
+        min-width: 340px;
+    }
+
+    .champ-table {
+        font-size: 12px;
+    }
+
+    .champ-table th,
+    .champ-table td {
+        padding: 10px 8px;
+    }
+
+    .ranking-toolbar,
+    .championship-filters {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px;
+    }
+
+    .ranking-toolbar input,
+    .ranking-toolbar select,
+    .championship-filters select {
+        flex: initial;
+        width: 100%;
+    }
+
+    .ranking-toolbar #liveRanking {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .admin-tools,
+    .admin-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .final-disciplines {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .final-disciplines .champ-card {
+        padding: 17px;
+    }
+
+    .pilot-profile {
+        padding: 16px;
+    }
+
+    .pilot-profile-header {
+        gap: 13px;
+    }
+
+    .pilot-avatar {
+        width: 77px;
+        height: 77px;
+        font-size: 25px;
+        border-radius: 12px;
+    }
+
+    .pilot-identity h2 {
+        font-size: 23px;
+    }
+
+    .pilot-stat-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .pilot-stat {
+        padding: 13px 5px;
+    }
+
+    .pilot-stat strong {
+        font-size: 24px;
+    }
+
+    .pilot-stat span {
+        font-size: 10px;
+        overflow-wrap: anywhere;
+    }
+
+    .pilot-directory {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-module {
+        padding: 13px;
+    }
+
+    .admin-module h3 {
+        font-size: 19px;
+    }
+
+    .progress-row {
+        grid-template-columns: 55px minmax(0, 1fr) 45px;
+        gap: 7px;
+    }
+
+    .cr-campeonatos.live-mode .category-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* =====================================================
+   29. CELULARES PEQUENOS
+   ===================================================== */
+
+@media (max-width: 600px) {
+
+    .champ-entry-form {
+        padding: 12px;
+    }
+
+    .champ-entry-form h3 {
+        font-size: 19px;
+    }
+
+    .champ-entry-form .champ-btn {
+        min-height: 42px;
+    }
+
+    .champ-action-row .champ-btn {
+        flex: 1 1 42%;
+    }
+
+    .cr-tanda {
+        padding: 7px;
+    }
+
+    .cr-pages {
+        gap: 6px;
+    }
+
+    .cr-pages button {
+        min-width: 42px;
+        padding: 8px 10px;
+    }
+
+    .champ-group {
+        padding: 8px;
+    }
+
+    .season-disciplines span {
+        font-size: 10px;
+        padding: 6px 9px;
+    }
+}
+
+@media (max-width: 380px) {
+
+    .annual-calendar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .calendar-month,
+    .calendar-card {
+        min-height: auto;
+    }
+
+    .pilot-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+
+/* =====================================================
+   30. ACCESIBILIDAD E IMPRESION
+   ===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .cr-campeonatos *,
+    .cr-campeonatos *::before,
+    .cr-campeonatos *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+@media print {
+
+    .cr-campeonatos {
+        color-scheme: light;
+        color: #111;
+        background: white;
+    }
+
+    .cr-campeonatos .site-header,
+    .cr-campeonatos .champ-hero,
+    .cr-campeonatos .champ-footer,
+    .cr-campeonatos #admin,
+    .cr-campeonatos .champ-btn,
+    .cr-campeonatos .ranking-toolbar,
+    .cr-campeonatos .championship-filters,
+    .cr-campeonatos .pilot-search,
+    .cr-campeonatos .cr-pages,
+    .cr-campeonatos #crStatus {
+        display: none !important;
+    }
+
+    .cr-campeonatos .champ-main,
+    .cr-campeonatos .champ-card,
+    .cr-campeonatos .champ-table th,
+    .cr-campeonatos .champ-table td {
+        background: white !important;
+        color: #111 !important;
+    }
+
+    .cr-campeonatos .champ-card {
+        border: 1px solid #bbb;
+        break-inside: avoid;
+    }
+
+    .cr-campeonatos .champ-scroll {
+        overflow: visible;
+    }
+
+    .cr-campeonatos .champ-table {
+        min-width: 0 !important;
+        font-size: 10px !important;
+    }
+
+    .cr-campeonatos .category-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* =====================================================
+   FIN DEL ARCHIVO CAMPEONATOS.CSS
+   CRONOS RACING - TEMPORADA 2027
+   ===================================================== */
