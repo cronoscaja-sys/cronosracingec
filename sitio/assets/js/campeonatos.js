@@ -2482,4 +2482,180 @@ if (!isChampLive) {
   window.addEventListener('hashchange', cr27OpenHash);
   queueMicrotask(cr27OpenHash);
 })();
+/* ============================================================
+   CRONOS RACING V28 — PODIOS EN LA PANTALLA PRINCIPAL
+   PEGAR UNA SOLA VEZ AL FINAL DE sitio/assets/js/campeonatos.js
+   Requiere V25 + V26 + V27. No cambia datos de Firebase.
+   ============================================================ */
+(() => {
+  'use strict';
+  const ID = 'cr28Podiums';
+  if (document.getElementById(ID)) return;
+  const safe = value => esc(String(value ?? ''));
+  const getSeason = () => String(season());
+  const getValidas = c => Array.isArray(c.validas) ? c.validas : [];
+  const statuses = new Set(['proximo','en_curso']);
+  const asPoints = v => Number.isFinite(Number(v)) ? Number(v) : 0;
+  const dateInSeason = c => String(c.date || '').startsWith(getSeason());
+  const formatTime = n => Number.isFinite(n) ? fmt(n) : '—';
+  const isGeneral = c => c.isGeneral === true || c.generalChampionship === true ||
+    /campeonato\s+(anual|general)|temporada\s+cronos/i.test(String(c.name || '')) ||
+    (getValidas(c).length >= 4 && getValidas(c).some(v => v.status === 'finalizado'));
+
+  const getMain = () => {
+    // La función annual() ya es la clasificación oficial de la temporada.
+    const data = annual().filter(p => asPoints(p.total) > 0);
+    return data.sort((a,b) => asPoints(b.total) - asPoints(a.total) ||
+      String(a.name).localeCompare(String(b.name), 'es')).slice(0,3)
+      .map(p => ({ name: p.name, category: p.category, value: `${asPoints(p.total)} pts`, key: p.key }));
+  };
+
+  function fromOfficial(c) {
+    const rows = Array.isArray(c.officialResults) ? c.officialResults : [];
+    if (!rows.length) return [];
+    const combined = new Map();
+    for (const r of rows) {
+      const key = String(r.key || r.licenseId || r.name || '');
+      if (!key) continue;
+      const value = asPoints(r.points);
+      const old = combined.get(key);
+      if (!old || old.points < value) combined.set(key, {
+        key, name: r.name || key, category: r.category || '', points: value
+      });
+    }
+    return [...combined.values()].sort((a,b) => b.points-a.points ||
+      a.name.localeCompare(b.name,'es')).slice(0,3)
+      .map(p => ({name:p.name,category:p.category,key:p.key,value:`${p.points} pts`}));
+  }
+
+  function fromSubRounds(c) {
+    const validas = getValidas(c).filter(v => v.status === 'finalizado');
+    if (!validas.length || typeof cr26Scores !== 'function') return [];
+    const map = new Map();
+    for (const v of validas) {
+      for (const p of cr26Scores(v)) {
+        const key = String(p.key || '');
+        if (!key) continue;
+        const old = map.get(key) || { key, name:p.name || key, category:p.category || '', points:0 };
+        old.points += asPoints(p.points);
+        map.set(key,old);
+      }
+    }
+    return [...map.values()].sort((a,b) => b.points-a.points ||
+      a.name.localeCompare(b.name,'es')).slice(0,3)
+      .map(p=>({name:p.name,category:p.category,key:p.key,value:`${p.points} pts`}));
+  }
+
+  function fromLaps(c) {
+    // Solo comparamos vueltas si hay UNA pista: mezclar circuitos da posiciones incorrectas.
+    const tracks = Array.isArray(c.tracks) ? c.tracks : [];
+    if (tracks.length !== 1) return [];
+    const pilots = ranked(tracks[0]).slice(0,3);
+    return pilots.map(p => ({
+      name:p.name, category:'',
+      key:p.licenseId || `${c.id}:${tracks[0].id}:${p.id}`,
+      value:formatTime(best(p))
+    }));
+  }
+
+  function otherChampionships() {
+    const candidates = champs.filter(c =>
+      statuses.has(c.status) &&
+      (dateInSeason(c) || getValidas(c).some(v => String(v.date || '').startsWith(getSeason()))) &&
+      !c.seasonRound && !c.grandFinal && !isGeneral(c)
+    );
+    return candidates.sort((a,b) => String(a.date || '').localeCompare(String(b.date || '')))
+      .map(c => {
+        const hasRounds = getValidas(c).length > 0;
+        // Si un campeonato tiene válidas propias, solo sus puntos acumulados son comparables.
+        const podium = hasRounds ? fromSubRounds(c) :
+          (fromOfficial(c).length ? fromOfficial(c) : fromLaps(c));
+        return { c, podium, mode: hasRounds || (c.officialResults || []).length ? 'Puntos acumulados' : 'Mejor vuelta' };
+      });
+  }
+
+  function card(title,subtitle,pilots,champId = '') {
+    const symbols = ['🥇','🥈','🥉'];
+    const people = pilots.length ? pilots.map((p,i) => {
+      const photo = typeof cr26Photos !== 'undefined' ? cr26Photos.get(String(p.key)) : null;
+      const safePhoto = typeof cr26SafePhoto === 'function' ? cr26SafePhoto(photo) : '';
+      return `<div class="cr28-pilot">
+        <div class="cr28-place" aria-label="Posición ${i+1}">${symbols[i]}</div>
+        ${safePhoto ? `<img class="cr28-avatar" src="${safe(safePhoto)}" alt="Fotografía de ${safe(p.name)}" loading="lazy">` : `<span class="cr28-avatar cr28-initials">${safe(String(p.name||'?').trim().slice(0,2).toUpperCase())}</span>`}
+        <div class="cr28-pilot-name"><strong>${safe(p.name)}</strong>${p.category ? `<small>${safe(p.category)}</small>` : ''}</div>
+        <strong class="cr28-score">${safe(p.value)}</strong>
+      </div>`;
+    }).join('') : '<p class="cr28-no-results">Aún no hay resultados para mostrar el podio.</p>';
+    return `<article class="cr28-card">
+      <div class="cr28-card-head"><div><h3>${safe(title)}</h3><p>${safe(subtitle)}</p></div><span class="cr28-flag">🏁</span></div>
+      ${people}
+      ${champId ? `<button type="button" class="cr28-detail" data-champ-open="${safe(champId)}">Ver campeonato</button>` : '<button type="button" class="cr28-detail" data-cr-open="ranking-anual">Ver ranking anual</button>'}
+    </article>`;
+  }
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #cr28Podiums{width:100%;margin:20px 0 28px;color:#f8fbff}
+    #cr28Podiums .cr28-title{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+    #cr28Podiums .cr28-title h2{font-size:clamp(21px,3vw,29px);margin:0;font-weight:900;text-transform:uppercase}
+    #cr28Podiums .cr28-title small{color:#8dabc9}
+    #cr28Podiums .cr28-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+    #cr28Podiums .cr28-card{background:linear-gradient(145deg,#17243a,#0a101c);border:1px solid #31445f;border-radius:15px;padding:18px;min-width:0}
+    #cr28Podiums .cr28-card-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #344159}
+    #cr28Podiums .cr28-card-head h3{margin:0;font-size:18px;line-height:1.35;color:#fff}
+    #cr28Podiums .cr28-card-head p{margin:5px 0 0;color:#a4b5cc;font-size:12px}
+    #cr28Podiums .cr28-flag{font-size:25px}
+    #cr28Podiums .cr28-pilot{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #26364a}
+    #cr28Podiums .cr28-place{min-width:32px;font-size:23px;text-align:center}
+    #cr28Podiums .cr28-avatar{width:39px;height:39px;border-radius:50%;object-fit:cover;flex-shrink:0;background:#23334c}
+    #cr28Podiums .cr28-initials{display:flex;align-items:center;justify-content:center;font-weight:900;color:#d7e8ff;font-size:12px}
+    #cr28Podiums .cr28-pilot-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+    #cr28Podiums .cr28-pilot-name strong{overflow-wrap:anywhere;font-size:14px;color:#fff}
+    #cr28Podiums .cr28-pilot-name small{font-size:11px;color:#92b9e4}
+    #cr28Podiums .cr28-score{white-space:nowrap;color:#73eeb6;font-size:14px;font-variant-numeric:tabular-nums}
+    #cr28Podiums .cr28-no-results{color:#b3c3d6;font-size:13px;margin:12px 0}
+    #cr28Podiums .cr28-detail{margin-top:15px;background:#da1932;color:white;border:0;border-radius:9px;padding:10px 15px;font-weight:800;cursor:pointer}
+    #cr28Podiums .cr28-detail:hover{background:#f02a45}
+    .cr-campeonatos.champ-live-mode #cr28Podiums,.cr-campeonatos.live-mode #cr28Podiums{display:none!important}
+  `;
+  document.head.appendChild(style);
+
+  function draw() {
+    if (typeof isChampLive !== 'undefined' && isChampLive) return;
+    if (document.body.classList.contains('live-mode')) return;
+    const menu = document.getElementById('crMenuV27');
+    if (!menu) return;
+    let node = document.getElementById(ID);
+    if (!node) {
+      node = document.createElement('section');
+      node.id = ID;
+      node.setAttribute('aria-label','Podios de Cronos Racing');
+      const buttons = menu.querySelector('.cr-v27-buttons');
+      if (buttons) buttons.before(node); else menu.append(node);
+      // V27 gestiona sus propias aperturas; adaptamos los botones que aparecen en el podio.
+      node.addEventListener('click',e=>{
+        const btn=e.target.closest('button[data-cr-open]');
+        if (!btn) return;
+        const destination=menu.querySelector(`.cr-v27-btn[data-cr-open="${btn.dataset.crOpen}"]`);
+        if (destination) destination.click();
+      });
+    }
+    const main = getMain();
+    const others = otherChampionships();
+    node.innerHTML = `<div class="cr28-title"><h2>🏆 Podios de la temporada ${safe(getSeason())}</h2><small>Resultados actualizados desde Firebase</small></div>
+      <div class="cr28-grid">${card('Campeonato general','Ranking acumulado de la temporada',main)}
+        ${others.map(x => card(x.c.name, x.mode, x.podium, x.c.id)).join('')}</div>`;
+  }
+
+  // Sobrescribimos solo la función de presentación; el render original sigue intacto.
+  const previousRender = render;
+  render = function(...args) {
+    const result = previousRender.apply(this,args);
+    draw();
+    return result;
+  };
+  document.getElementById('seasonSelect')?.addEventListener('change', draw);
+  // El módulo se ejecuta al terminar de cargar; los próximos onSnapshot activarán render().
+  draw();
+})();
 
