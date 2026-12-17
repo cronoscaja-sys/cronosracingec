@@ -23,40 +23,54 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+
   const featured = document.querySelector('[data-featured-slider]');
-  if(featured){
-    const slides = Array.from(featured.querySelectorAll('.featured-slide'));
+  if (featured) {
+    let slides = [];
+    let dots = [];
+    let current = 0;
+    let timer = null;
+    let hovered = false;
     const dotsWrap = featured.querySelector('.featured-dots');
     const prev = featured.querySelector('.featured-arrow.prev');
     const next = featured.querySelector('.featured-arrow.next');
-    let current = 0;
-    let timer = null;
 
-    slides.forEach((_,i)=>{
-      const dot = document.createElement('button');
-      dot.className = 'featured-dot' + (i===0?' active':'');
-      dot.type = 'button';
-      dot.setAttribute('aria-label', `Mostrar promoción ${i+1}`);
-      dot.addEventListener('click',()=>show(i,true));
-      dotsWrap.appendChild(dot);
-    });
-    const dots = Array.from(dotsWrap.children);
-
-    function show(index, restart=false){
+    function show(index, restart = false) {
+      if (!slides.length) return;
       current = (index + slides.length) % slides.length;
-      slides.forEach((s,i)=>s.classList.toggle('active', i===current));
-      dots.forEach((d,i)=>d.classList.toggle('active', i===current));
+      slides.forEach((s,i) => s.classList.toggle('active',i===current));
+      dots.forEach((d,i) => d.classList.toggle('active',i===current));
       if(restart) start();
     }
-    function start(){
+    function start() {
       if(timer) clearInterval(timer);
-      timer = setInterval(()=>show(current+1,false), 20000);
+      if(!hovered && slides.length>1) timer=setInterval(()=>show(current+1),20000);
+    }
+    function refresh() {
+      const nextSlides=Array.from(featured.querySelectorAll('.featured-slide'));
+      if(nextSlides.length===slides.length && nextSlides.every((s,i)=>s===slides[i]))return;
+      const active=slides[current];
+      slides=nextSlides;
+      dotsWrap.replaceChildren();
+      slides.forEach((_,i)=>{
+        const b=document.createElement('button');
+        b.type='button';
+        b.className='featured-dot';
+        b.setAttribute('aria-label',`Mostrar diapositiva ${i+1}`);
+        b.addEventListener('click',()=>show(i,true));
+        dotsWrap.append(b);
+      });
+      dots=Array.from(dotsWrap.children);
+      const original=slides.indexOf(active);
+      show(original>=0?original:Math.min(current,slides.length-1));
+      start();
     }
     prev?.addEventListener('click',()=>show(current-1,true));
     next?.addEventListener('click',()=>show(current+1,true));
-    featured.addEventListener('mouseenter',()=>{ if(timer) clearInterval(timer); });
-    featured.addEventListener('mouseleave',start);
-    start();
+    featured.addEventListener('mouseenter',()=>{hovered=true;if(timer)clearInterval(timer)});
+    featured.addEventListener('mouseleave',()=>{hovered=false;start()});
+    new MutationObserver(refresh).observe(featured,{childList:true});
+    refresh();
   }
 
   // Asistente local de preguntas frecuentes: no es un chat humano en directo.
@@ -78,7 +92,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const answers={
     diferencias:'PRO: plataforma con movimiento y tres pantallas de 40 pulgadas; MINI: sin movimiento y una pantalla. RC 1/18: automóvil más compacto y económico; RC 1/10: automóvil de mayor tamaño. Ambos RC se manejan a distancia y permiten practicar derrapes.',
     precios:'Simuladores PRO: 10 min $6, 20 min $12, 30 min $18. Simuladores MINI: 10 min $3, 20 min $6, 30 min $9. RC Drift 1/18: 6 min $2, 12 min $3, 25 min $6. RC Drift 1/10: 6 min $3, 12 min $5, 25 min $10. Precios por equipo y sesión.',
-    horarios:'🏁 ¡Te esperamos en Cronos Racing! 🏎️ Nuestro horario de atención es de Domingo a Jueves de 10:00 a 20:30, Viernes y Sabádos de 10:00 a 21:00.',
+    horarios:'Estamos abiertos de lunes a sábado de 09:00 a 21:00 y domingos de 09:00 a 19:00.',
     reservas:'Puedes preparar tu solicitud en la sección Reservas. La reserva se guarda en tu dispositivo y debe confirmarse con nuestro equipo por WhatsApp; no se confirma automáticamente.',
     ubicacion:'Estamos en Rayoloma, Av. González Suárez, 010107 Cuenca, Ecuador. Encuéntranos dentro de Monay Shopping, nivel 2. ¡Te esperamos en Cronos Racing!',
     eventos:'Organizamos cumpleaños, experiencias para grupos y campeonatos. Visita la sección Eventos o escríbenos por WhatsApp para coordinar.'
@@ -251,28 +265,16 @@ WhatsApp: 0998691805`;
   }
 
 });
+
+// Enlace a Campeonatos en el menú principal de todas las páginas.
 document.addEventListener('DOMContentLoaded', () => {
   const menu = document.querySelector('.nav-links');
-
-  if (!menu ||
-      menu.querySelector('a[href="campeonatos.html"]')) {
-    return;
-  }
-
+  if (!menu || menu.querySelector('a[href="campeonatos.html"]')) return;
   const ref = menu.querySelector('a[href="eventos.html"]');
-
   const link = document.createElement('a');
   link.href = 'campeonatos.html';
   link.textContent = 'Campeonatos';
-
-  if (location.pathname.endsWith('/campeonatos.html')) {
-    link.classList.add('active');
-  }
-
-  if (ref) {
-    ref.insertAdjacentElement('afterend', link);
-  } else {
-    menu.appendChild(link);
-  }
+  if (location.pathname.endsWith('/campeonatos.html')) link.classList.add('active');
+  if (ref) ref.insertAdjacentElement('afterend', link);
+  else menu.appendChild(link);
 });
-
