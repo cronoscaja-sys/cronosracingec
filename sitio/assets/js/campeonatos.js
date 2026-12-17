@@ -2888,3 +2888,136 @@ if (!isChampLive) {
   syncYears();
   renderCalendar();
 })();
+
+/* CRONOS RACING V31 — Guardado verificado de válidas.
+   Agregar AL FINAL de sitio/assets/js/campeonatos.js, después de V30.
+   No modificar reglas ni eliminar datos de Firestore. */
+(() => {
+  'use strict';
+  const KEY = 'cr31-validas';
+  if (document.getElementById(KEY)) return;
+  const style = document.createElement('style');
+  style.id = KEY;
+  style.textContent = `
+    #cr31Status{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+      z-index:100000;max-width:min(96vw,680px);padding:15px 20px;background:#13263a;
+      border:1px solid #4773a0;border-radius:13px;color:#f1f7ff;box-shadow:0 12px 30px #0009;
+      font-size:14px;line-height:1.5;white-space:pre-wrap}
+    #cr31Status[data-error="true"]{background:#421c24;border-color:#e0505d}
+    #cr31Status[hidden]{display:none!important}`;
+  document.head.append(style);
+  const notice = document.createElement('div');
+  notice.id = 'cr31Status';
+  notice.setAttribute('role','status');
+  notice.setAttribute('aria-live','polite');
+  notice.hidden = true;
+  document.body.append(notice);
+  const show = (message, error = false) => {
+    notice.textContent = message;
+    notice.dataset.error = String(error);
+    notice.hidden = false;
+    const adminMessage = document.getElementById('adminMsg');
+    if (adminMessage) adminMessage.textContent = message;
+  };
+  const validDate = value => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value + 'T12:00:00Z');
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value;
+  };
+  const allValidas = record => Array.isArray(record?.validas) ? record.validas : [];
+  let saving = false;
+
+  // Captura EN DOCUMENT antes de los manejadores anteriores V26 y V30.
+  document.addEventListener('submit', async event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.id !== 'cr26ValidForm') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (saving) { show('Ya se está guardando una válida. Evita pulsar dos veces.', true); return; }
+
+    const data = new FormData(form);
+    const selectedId = String(data.get('id') || '');
+    const fields = {
+      name: String(data.get('name') || '').trim(),
+      date: String(data.get('date') || '').trim(),
+      game: String(data.get('game') || '').trim(),
+      track: String(data.get('track') || '').trim(),
+      status: String(data.get('status') || '').trim()
+    };
+    const penalty = {
+      maxDays: Number(data.get('maxDays')),
+      mode: data.get('mode') === 'position' ? 'position' : 'seconds',
+      secondsPerDay: Number(data.get('secondsPerDay')),
+      positionsPerDay: Number(data.get('positionsPerDay'))
+    };
+    if (!fields.name || !fields.game || !validDate(fields.date) ||
+        !Object.prototype.hasOwnProperty.call(statusLabel, fields.status)) {
+      show('Completa el nombre, juego, fecha y estado de la válida.', true);return;
+    }
+    if (!Number.isInteger(penalty.maxDays) || penalty.maxDays < 0 || penalty.maxDays > 60 ||
+        !Number.isFinite(penalty.secondsPerDay) || penalty.secondsPerDay < 0 || penalty.secondsPerDay > 10 ||
+        !Number.isInteger(penalty.positionsPerDay) || penalty.positionsPerDay < 0 || penalty.positionsPerDay > 10) {
+      show('Revisa las penalizaciones: 0–60 días y valores de 0–10.', true);return;
+    }
+    const current = typeof chosen === 'function' ? chosen() : null;
+    const user = auth.currentUser;
+    if (!user || !admin || !current) {
+      show('Inicia sesión como administrador y selecciona un campeonato.', true);return;
+    }
+    const id = selectedId && selectedId !== '__new__' ? selectedId : crypto.randomUUID();
+    const championshipId = current.id;
+    const button = form.querySelector('[type="submit"],button:not([type="button"])');
+    saving = true;
+    if (button) button.disabled = true;
+    show('Guardando la válida en Firebase…');
+    try {
+      const adminSnapshot = await getDoc(doc(db, 'admins', user.uid));
+      if (!adminSnapshot.exists() || adminSnapshot.data().enabled !== true) {
+        throw Object.assign(new Error('Tu cuenta no está habilitada en admins/{UID}.'), {code:'permission-denied'});
+      }
+      const ref = doc(db, 'campeonatos', championshipId);
+      await runTransaction(db, async tx => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) throw new Error('El campeonato fue eliminado o no existe.');
+        const previous = allValidas(snap.data());
+        const position = previous.findIndex(v => v.id === id);
+        if (selectedId && selectedId !== '__new__' && position === -1) {
+          throw new Error('La válida seleccionada ya no existe. Selecciona «Crear nueva válida».');
+        }
+        const next = previous.map(v => ({...v}));
+        if (position >= 0) next[position] = {...next[position], ...fields, penalty};
+        else next.push({id, ...fields, penalty, laps:[]});
+        tx.update(ref, {validas:next, updatedAt:serverTimestamp()});
+      });
+      const verified = await getDoc(ref);
+      const found = verified.exists() && allValidas(verified.data()).some(v =>
+        v.id === id && v.name === fields.name && v.date === fields.date);
+      if (!found) throw new Error('No se pudo verificar el guardado. Comprueba la conexión y vuelve a consultar Firebase.');
+
+      cr26Selected = id;
+      champs = champs.map(c => c.id === championshipId ? {...verified.data(), id:c.id} : c);
+      render();
+      const seasonInput = document.getElementById('seasonSelect');
+      const year = fields.date.slice(0,4);
+      if (seasonInput) {
+        if (![...seasonInput.options].some(o=>o.value === year)) seasonInput.add(new Option(year,year));
+        seasonInput.value = year;
+        seasonInput.dispatchEvent(new Event('change'));
+      }
+      renderCalendar();
+      show('✓ Guardado comprobado en Firebase: '+fields.name+' · '+fields.date+'. Revisa el calendario '+year+'.');
+    } catch (error) {
+      console.error('CRONOS V31 · No se guardó la válida', error);
+      const code = String(error?.code || 'error');
+      const hint = code.includes('permission-denied') ?
+        'Firebase rechazó la escritura. Revisa las reglas de Firestore de campeonatos y la autorización admins/{UID}.' :
+        code.includes('unavailable') ? 'Firebase no está disponible. Revisa internet e inténtalo nuevamente.' :
+        code.includes('resource-exhausted') ? 'Se alcanzó una cuota o límite de Firebase.' :
+        'Revisa el detalle del error en la consola del navegador (F12).';
+      show('NO SE GUARDÓ · '+code+'\n'+String(error?.message || error)+'\n'+hint, true);
+    } finally {
+      saving = false;
+      if (button?.isConnected) button.disabled = false;
+    }
+  }, true);
+})();
