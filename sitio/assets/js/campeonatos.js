@@ -2659,3 +2659,232 @@ if (!isChampLive) {
   draw();
 })();
 
+/* ============================================================
+   CRONOS RACING V30 — CORRECCIÓN DE VÁLIDAS Y CALENDARIO
+   Pegar UNA SOLA VEZ al final de sitio/assets/js/campeonatos.js
+   Requiere V25+V26; compatible con V27/V28.
+   No cambia datos anteriores ni reglas de Firebase.
+   ============================================================ */
+(() => {
+  'use strict';
+  if (document.getElementById('cr30-calendar-fix')) return;
+  const style = document.createElement('style');
+  style.id = 'cr30-calendar-fix';
+  style.textContent = `
+    .cr30-event{margin:8px 0 13px;padding:12px;border:1px solid #314258;border-radius:10px;background:#0c1524}
+    .cr30-event button{display:block;width:100%;background:none;border:0;color:#eef4ff;cursor:pointer;text-align:left;padding:0;font-size:15px;font-weight:800}
+    .cr30-event button:hover{text-decoration:underline;text-decoration-color:#eb2038}
+    .cr30-event p{margin:3px 0;color:#aabed5;font-size:12px}
+    .cr30-status{margin:12px 0;padding:12px 14px;border-radius:10px;border:1px solid #315c88;background:#12223a;color:#e5f3ff;font-size:13px}
+    .cr30-status[data-error="true"]{border-color:#b53245;background:#33131c;color:#ffd4d9}
+  `;
+  document.head.append(style);
+
+  const strictDate = s => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s))) return false;
+    const d = new Date(String(s) + 'T12:00:00Z');
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0,10) === s;
+  };
+  const yr = value => String(value || '').slice(0,4);
+  const getValidas = c => Array.isArray(c.validas) ? c.validas : [];
+  const eventStatus = s => statusLabel[s] || 'Por definir';
+  let requestedSeason = '';
+
+  // Permite seleccionar años de las válidas aunque el campeonato padre pertenezca a otro año.
+  function syncYears() {
+    const select = $('seasonSelect');
+    if (!select) return false;
+    const current = requestedSeason || select.value || '2027';
+    const years = new Set(['2026','2027']);
+    champs.forEach(c => {
+      if (/^\d{4}$/.test(yr(c.date))) years.add(yr(c.date));
+      getValidas(c).forEach(v => {
+        if (/^\d{4}$/.test(yr(v.date))) years.add(yr(v.date));
+      });
+    });
+    const sortedYears = [...years].sort((a,b) => b.localeCompare(a));
+    const desired = sortedYears.includes(current) ? current : sortedYears[0];
+    if ([...select.options].map(o=>o.value).join('|') !== sortedYears.join('|')) {
+      select.replaceChildren(...sortedYears.map(y => new Option(y,y)));
+    }
+    const changed = select.value !== desired;
+    select.value = desired;
+    requestedSeason = desired;
+    return changed;
+  }
+
+  // A diferencia del filtro V26, se incluyen las válidas de TODOS los campeonatos
+  // cuyo propio año coincida con la temporada visible.
+  renderCalendar = function () {
+    const activeYear = season();
+    const events = [];
+    champs.forEach(c => {
+      if (yr(c.date) === activeYear) events.push({
+        id: c.id, parent:'', name:c.name || 'Campeonato',
+        date:c.date, game:c.game || '', status:c.status,
+        type: c.grandFinal ? 'Gran Final' : 'Campeonato'
+      });
+      getValidas(c).forEach(v => {
+        if (yr(v.date) === activeYear) events.push({
+          id:c.id,parent:c.name || 'Campeonato', name:v.name || 'Válida',
+          date:v.date,game:v.game || c.game || '',status:v.status,type:'Válida'
+        });
+      });
+    });
+    events.sort((a,b)=>String(a.date).localeCompare(String(b.date)) ||
+      String(a.name).localeCompare(String(b.name),'es'));
+
+    const html = months.map((monthName,index) => {
+      const monthly = events.filter(e => Number(String(e.date).slice(5,7)) === index+1);
+      return `<article class="calendar-month ${index===11?'grand-final':index%2===0?'official':'special'}">
+        <span class="month-name">${esc(monthName)}</span>
+        ${monthly.length ? monthly.map(e => `<div class="cr30-event">
+          <button type="button" data-champ-open="${esc(e.id)}">${esc(e.name)}</button>
+          <p>${esc(e.type)} · ${esc(e.date)} · ${esc(e.game)}</p>
+          ${e.parent ? `<p>Campeonato: ${esc(e.parent)}</p>` : ''}
+          <p>Estado: ${esc(eventStatus(e.status))}</p>
+        </div>`).join('') : '<p>Sin eventos registrados.</p>'}
+      </article>`;
+    }).join('');
+    put('annualCalendar',html);
+    const roundsInYear = champs.reduce((count,c)=>count +
+      (c.seasonRound && yr(c.date)===activeYear ? 1:0) +
+      getValidas(c).filter(v=>yr(v.date)===activeYear).length,0);
+    const completedInYear = champs.reduce((count,c)=>count +
+      (c.seasonRound && yr(c.date)===activeYear && c.status==='finalizado'?1:0) +
+      getValidas(c).filter(v=>yr(v.date)===activeYear && v.status==='finalizado').length,0);
+    msg(roundsInYear,'statRounds');
+    msg(completedInYear,'statCompleted');
+    const entriesInYear = champs.flatMap(c=>yr(c.date)===activeYear?entries(c):[]);
+    const lapsInYear = champs.flatMap(c=>getValidas(c).filter(v=>yr(v.date)===activeYear).flatMap(v=>v.laps||[]));
+    msg(new Set([...entriesInYear.map(x=>x.key),...lapsInYear.map(l=>l.licenseId)].filter(Boolean)).size,'statPilots');
+    msg(entriesInYear.reduce((n,e)=>n+(e.p.laps||[]).length,0)+lapsInYear.length,'statLaps');
+  };
+
+  // Integramos la lista de años con el render de Firebase y del podio actual.
+  const baseRender = render;
+  render = function (...args) {
+    const result = baseRender.apply(this,args);
+    if (!document.body.classList.contains('champ-live-mode') &&
+        !document.body.classList.contains('live-mode')) {
+      const yearChanged = syncYears();
+      renderCalendar();
+      if (yearChanged) {
+        renderAnnual();renderResults();renderProfiles();renderFinal();
+        // Actualiza los podios existentes, que escuchan los cambios de temporada.
+        $('seasonSelect')?.dispatchEvent(new Event('change'));
+      }
+    }
+    return result;
+  };
+
+  // Conserva la elección del usuario entre actualizaciones de Firestore.
+  $('seasonSelect')?.addEventListener('change', () => {
+    requestedSeason = $('seasonSelect').value;
+  });
+
+  function report(text,isError=false) {
+    const f=$('cr26ValidForm');
+    const panel=$('cr26Modules') || $('adminLogged');
+    if (!panel) {msg(text);return;}
+    let note=$('cr30SaveFeedback');
+    if (!note) {
+      note=document.createElement('div');note.id='cr30SaveFeedback';
+      note.className='cr30-status';note.setAttribute('role','status');
+      if (f) f.after(note); else panel.prepend(note);
+    }
+    note.dataset.error=String(isError);
+    note.textContent=text;
+    msg(text);
+  }
+
+  // Este manejador utiliza captura para evitar dobles guardados con el formulario V26.
+  // Las demás operaciones del administrador mantienen sus eventos existentes.
+  $('adminLogged')?.addEventListener('submit',e => {
+    const f=e.target;
+    if (!f || f.id !== 'cr26ValidForm') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const formData = new FormData(f);
+    const id = String(formData.get('id')||'');
+    const fields = {
+      name: String(formData.get('name')||'').trim(),
+      date: String(formData.get('date')||''),
+      game: String(formData.get('game')||'').trim(),
+      track: String(formData.get('track')||'').trim(),
+      status: String(formData.get('status')||'proximo')
+    };
+    const penalty = {
+      maxDays: Number(formData.get('maxDays')),
+      mode: formData.get('mode')==='position'?'position':'seconds',
+      secondsPerDay: Number(formData.get('secondsPerDay')),
+      positionsPerDay: Number(formData.get('positionsPerDay'))
+    };
+    if (!fields.name || !fields.game || !strictDate(fields.date) ||
+        !Object.hasOwn(statusLabel,fields.status)) {
+      report('Revisa el nombre, juego, fecha y estado de la válida.',true);return;
+    }
+    if (!Number.isInteger(penalty.maxDays) || penalty.maxDays<0 || penalty.maxDays>60 ||
+        !Number.isFinite(penalty.secondsPerDay) || penalty.secondsPerDay<0 || penalty.secondsPerDay>10 ||
+        !Number.isInteger(penalty.positionsPerDay) || penalty.positionsPerDay<0 || penalty.positionsPerDay>10) {
+      report('La penalización está fuera de los límites permitidos.',true);return;
+    }
+    const c = chosen();
+    if (!admin || !c) {report('Selecciona un campeonato e inicia sesión de administrador.',true);return;}
+    const newId = id && id!=='__new__' ? id : uid();
+    const saveChampId = c.id;
+    report('Guardando válida en Firebase…');
+    act(async()=>{
+      try {
+        await write(fresh => {
+          if (fresh.id!==saveChampId) throw Error('El campeonato seleccionado cambió.');
+          const vals=getValidas(fresh).map(v=>({...v}));
+          const at=vals.findIndex(v=>v.id===newId);
+          if (id && id!=='__new__' && at===-1) throw Error('Esta válida ya no existe; vuelve a seleccionarla.');
+          if (at>=0) vals[at]={...vals[at],...fields,penalty};
+          else vals.push({id:newId,...fields,penalty,laps:[]});
+          return {validas:vals};
+        });
+        // Leer después del commit distingue guardado real de un cambio solo visual.
+        const snap=await getDoc(doc(db,'campeonatos',saveChampId));
+        const saved=snap.exists() && getValidas(snap.data()).some(v=>
+          v.id===newId && v.name===fields.name && v.date===fields.date);
+        if(!saved)throw Error('Firebase no devolvió la válida guardada. Revisa conexión y permisos.');
+        cr26Selected=newId;
+        requestedSeason=yr(fields.date);
+        syncYears();
+        render();
+        report('✓ Válida guardada y verificada en Firebase. Calendario '+requestedSeason+' actualizado.');
+      } catch(err) {
+        console.error('CRONOS V30: error al guardar válida',err);
+        report('No se guardó la válida: '+(err?.message||String(err)),true);
+      }
+    });
+  },true);
+
+  // V27 utiliza el ID "calendario" en el botón, pero el HTML real
+  // llama "proximos" a esa sección. Se corrige la ventana emergente.
+  const mainMenu = $('crMenuV27');
+  mainMenu?.addEventListener('click', e => {
+    const button = e.target.closest('[data-cr-open="calendario"]');
+    if (!button) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const dialog = $('crModalV27');
+    const body = $('crModalContentV27');
+    const title = $('crModalTitleV27');
+    const calendar = $('proximos');
+    if (!dialog || !body || !calendar) return;
+    if (title) title.textContent = 'Calendario anual';
+    body.replaceChildren(calendar);
+    calendar.hidden = false;
+    syncYears();
+    renderCalendar();
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+  }, true);
+
+  // Forzar una primera presentación coherente tras cargar el módulo.
+  syncYears();
+  renderCalendar();
+})();
