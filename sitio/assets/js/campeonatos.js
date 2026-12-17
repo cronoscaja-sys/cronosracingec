@@ -1820,3 +1820,371 @@ onSnapshot(
 if (!isChampLive) {
   render();
 }
+
+/* =====================================================
+   CRONOS RACING V27
+   MENÚ DE CAMPEONATOS CON VENTANAS EMERGENTES
+   Agregar al FINAL de campeonatos.js
+   ===================================================== */
+
+(() => {
+  if (document.getElementById('crMenuV27')) return;
+
+  const menuItems = [
+    ['calendario', 'Calendario', 'calendar'],
+    ['resumen-temporada', 'Temporada', 'chart'],
+    ['proximos', 'Campeonatos', 'flag'],
+    ['ranking-anual', 'Ranking anual', 'trophy'],
+    ['pilotos', 'Pilotos', 'users'],
+    ['gran-final', 'Gran Final', 'medal'],
+    ['admin', 'Administración', 'settings']
+  ];
+
+  const main = document.querySelector('.champ-main');
+
+  if (!main) return;
+
+  // 1. Crear nueva navegación
+  const nav = document.createElement('section');
+  nav.id = 'crMenuV27';
+
+  const icons = {
+    calendar: '📅',
+    chart: '📊',
+    flag: '🏁',
+    trophy: '🏆',
+    users: '👥',
+    medal: '🥇',
+    settings: '⚙️'
+  };
+
+  nav.innerHTML = `
+    <div class="cr-v27-title">
+      <span>CRONOS RACING</span>
+      <h1>Campeonatos</h1>
+      <p>
+        Calendario, clasificaciones,
+        pilotos y resultados oficiales.
+      </p>
+    </div>
+
+    <div class="cr-v27-buttons">
+      ${menuItems.map(([id, name, icon]) => `
+        <button
+          type="button"
+          class="cr-v27-btn"
+          data-cr-open="${id}"
+        >
+          <span class="cr-v27-icon">
+            ${icons[icon]}
+          </span>
+          <span>${name}</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  main.prepend(nav);
+
+  // 2. Crear ventana emergente
+  const modal = document.createElement('dialog');
+  modal.id = 'crModalV27';
+
+  modal.innerHTML = `
+    <div class="cr-v27-modal-header">
+      <div>
+        <span class="cr-v27-kicker">
+          CRONOS RACING
+        </span>
+        <h2 id="crModalTitleV27"></h2>
+      </div>
+
+      <button
+        type="button"
+        id="crCloseV27"
+        aria-label="Cerrar ventana"
+      >
+        ✕
+      </button>
+    </div>
+
+    <div id="crModalContentV27"></div>
+  `;
+
+  document.body.append(modal);
+
+  const container =
+    document.getElementById('crModalContentV27');
+
+  const title =
+    document.getElementById('crModalTitleV27');
+
+  // 3. Abrir secciones existentes
+  function openSection(id) {
+    const item = menuItems.find(x => x[0] === id);
+
+    if (!item) return;
+
+    const sections =
+      id === 'calendario'
+        ? [document.getElementById('calendario')]
+        : id === 'proximos'
+          ? [
+              document.getElementById('proximos'),
+              document.getElementById('resultados')
+            ]
+          : [document.getElementById(id)];
+
+    const available = sections.filter(Boolean);
+
+    if (!available.length) return;
+
+    title.textContent = item[1];
+
+    // Reutilizar las secciones originales.
+    // No se duplican formularios ni identificadores.
+    container.replaceChildren(...available);
+
+    // Mantener la administración operativa.
+    available.forEach(section => {
+      section.hidden = false;
+    });
+
+    if (!modal.open) {
+      modal.showModal();
+    }
+
+    container.scrollTop = 0;
+    modal.scrollTop = 0;
+  }
+
+  nav.addEventListener('click', e => {
+    const button = e.target.closest('[data-cr-open]');
+
+    if (!button) return;
+
+    openSection(button.dataset.crOpen);
+  });
+
+  document.getElementById('crCloseV27')
+    .addEventListener('click', () => modal.close());
+
+  modal.addEventListener('click', e => {
+    if (e.target === modal) {
+      modal.close();
+    }
+  });
+
+  // Compatibilidad con enlaces internos.
+  document.addEventListener('click', e => {
+    const link = e.target.closest('a[href^="#"]');
+
+    if (!link) return;
+
+    const id = link.getAttribute('href').slice(1);
+
+    if (menuItems.some(item => item[0] === id)) {
+      e.preventDefault();
+      openSection(id);
+    }
+  });
+
+  // 4. Estilos visuales
+  const style = document.createElement('style');
+
+  style.textContent = `
+    .cr-campeonatos:not(.champ-live-mode):not(.live-mode)
+    .champ-hero {
+      display: none !important;
+    }
+
+    .cr-campeonatos:not(.champ-live-mode):not(.live-mode)
+    .champ-main > .champ-content {
+      display: none !important;
+    }
+
+    #crMenuV27 {
+      width: min(1200px, 94%);
+      margin: 0 auto;
+      padding: 36px 0 70px;
+    }
+
+    .cr-v27-title {
+      margin-bottom: 26px;
+    }
+
+    .cr-v27-title > span {
+      color: #ed1b35;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 3px;
+    }
+
+    .cr-v27-title h1 {
+      margin: 8px 0;
+      font-size: clamp(28px, 4vw, 48px);
+      color: #fff;
+      text-transform: uppercase;
+    }
+
+    .cr-v27-title p {
+      color: #aab7c8;
+      font-size: 14px;
+    }
+
+    .cr-v27-buttons {
+      display: grid;
+      grid-template-columns:
+        repeat(auto-fit, minmax(160px, 1fr));
+      gap: 15px;
+    }
+
+    .cr-v27-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 26px 12px;
+      min-height: 120px;
+      background: #111c2b;
+      color: #fff;
+      border: 1px solid #263b54;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 800;
+      transition:
+        transform .2s,
+        background .2s,
+        border-color .2s;
+    }
+
+    .cr-v27-btn:hover {
+      background: #1a2b42;
+      border-color: #ed1b35;
+      transform: translateY(-3px);
+    }
+
+    .cr-v27-icon {
+      font-size: 29px;
+    }
+
+    #crModalV27 {
+      width: min(1250px, 95vw);
+      max-width: 95vw;
+      max-height: 90vh;
+      padding: 0;
+      overflow: auto;
+      background: #0b1420;
+      color: #fff;
+      border: 1px solid #304761;
+      border-radius: 16px;
+      color-scheme: dark;
+    }
+
+    #crModalV27::backdrop {
+      background: rgba(0, 0, 0, .85);
+      backdrop-filter: blur(5px);
+    }
+
+    .cr-v27-modal-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 20px 25px;
+      background: #101e30;
+      border-bottom: 1px solid #2d435b;
+    }
+
+    .cr-v27-kicker {
+      color: #ed1b35;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 2px;
+    }
+
+    #crModalTitleV27 {
+      margin: 5px 0 0;
+      color: #fff;
+      font-size: 24px;
+    }
+
+    #crCloseV27 {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      background: #ed1b35;
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 20px;
+    }
+
+    #crModalContentV27 {
+      padding: 22px;
+      min-width: 0;
+    }
+
+    #crModalContentV27 .champ-section {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      margin: 0 0 24px;
+    }
+
+    #crModalContentV27 .champ-section[hidden] {
+      display: none;
+    }
+
+    #crModalContentV27 .champ-scroll {
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    #crModalContentV27 .champ-heading {
+      margin-bottom: 22px;
+    }
+
+    #crModalContentV27 .annual-calendar {
+      width: 100%;
+    }
+
+    @media (max-width: 600px) {
+      #crMenuV27 {
+        padding-top: 20px;
+      }
+
+      .cr-v27-buttons {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .cr-v27-btn {
+        min-height: 100px;
+        padding: 16px 8px;
+        font-size: 12px;
+      }
+
+      .cr-v27-modal-header {
+        padding: 13px;
+      }
+
+      #crModalTitleV27 {
+        font-size: 19px;
+      }
+
+      #crModalContentV27 {
+        padding: 12px;
+      }
+    }
+  `;
+
+  document.head.append(style);
+
+})();
