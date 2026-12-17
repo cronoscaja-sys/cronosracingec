@@ -277,3 +277,111 @@ if (root && anchor) {
     if(championships.length)updateSlides();
   },error=>console.info('Cronos: fotos no disponibles; se mostrarán iniciales.',error.code));
 }
+
+/* CRONOS RACING — CARRUSEL COMPACTO V30 */
+
+const crCompactStyle = document.createElement('style');
+
+crCompactStyle.textContent = `
+  /* Computadoras: 440 px → 265 px */
+  .featured-slider:has(.crc-slide) {
+    height: 265px !important;
+  }
+
+  /* Reducir contenido de las diapositivas */
+  .crc-layout {
+    padding: 15px 70px;
+    gap: 16px;
+  }
+
+  .crc-heading h3 {
+    font-size: clamp(22px, 2.5vw, 34px);
+    margin: 5px 0;
+  }
+
+  .crc-heading p {
+    font-size: 12px;
+    margin: 3px 0;
+  }
+
+  .crc-next {
+    margin: 5px 0 8px !important;
+  }
+
+  .crc-standing {
+    max-height: 220px;
+    padding: 9px 13px;
+  }
+
+  .crc-podium li {
+    padding: 4px 0;
+  }
+
+  .crc-face,
+  .crc-face img,
+  .crc-initials {
+    width: 28px;
+    height: 28px;
+  }
+
+  .crc-medal {
+    font-size: 17px;
+    width: 22px;
+  }
+
+  .crc-link {
+    padding: 7px 12px;
+    margin-top: 6px;
+  }
+
+  /* Promociones normales */
+  .featured-wrap .featured-overlay h3 {
+    font-size: clamp(22px, 3vw, 32px);
+  }
+
+  .featured-wrap .featured-overlay p {
+    font-size: 12px;
+    margin-bottom: 9px;
+  }
+
+  /* Tablets */
+  @media (max-width: 800px) {
+    .featured-slider:has(.crc-slide) {
+      height: 335px !important;
+    }
+
+    .crc-layout {
+      padding: 25px 45px;
+      gap: 8px;
+    }
+
+    .crc-standing {
+      max-height: 170px;
+    }
+  }
+
+  /* Celulares */
+  @media (max-width: 460px) {
+    .featured-slider:has(.crc-slide) {
+      height: 350px !important;
+    }
+
+    .crc-layout {
+      padding: 25px 28px 30px;
+    }
+
+    .crc-heading h3 {
+      font-size: 24px;
+    }
+
+    .crc-standing {
+      max-height: 175px;
+    }
+
+    .crc-category-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+`;
+
+document.head.appendChild(crCompactStyle);
