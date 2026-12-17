@@ -3021,3 +3021,538 @@ if (!isChampLive) {
     }
   }, true);
 })();
+
+/* ===============================================================
+ CRONOS RACING V32 — ADMINISTRACIÓN DE VÁLIDAS Y CATEGORÍAS
+ Instalar UNA SOLA VEZ al final de:
+ sitio/assets/js/campeonatos.js
+ Requiere V25, V26, V27, V28, V30 y V31.
+ =============================================================== */
+(() => {
+  'use strict';
+  if (document.getElementById('cr32Style')) return;
+  const style = document.createElement('style');
+  style.id = 'cr32Style';
+  style.textContent = `
+    #cr32ValidForm,#cr32ChampCategories{display:grid;gap:12px;margin:16px 0 20px;
+      padding:17px;border:1px solid #34506e;background:#0b1726;border-radius:13px}
+    .cr32-field{display:grid;gap:5px}
+    .cr32-field span{font-size:12px;color:#c5d7ed;font-weight:800}
+    .cr32-label{font-size:12px;color:#9db8d6}
+    .cr32-category-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    #cr32Status{padding:12px 15px;margin:12px 0;background:#0d2736;
+      border:1px solid #258eab;color:#f0fbff;border-radius:12px;white-space:pre-wrap}
+    #cr32Status[data-error="true"]{background:#3b1824;border-color:#da4767}
+    .cr32-tip{color:#bed3e7;font-size:12px;line-height:1.5}
+    .cr32-subtitle{font-size:17px;color:#fff;margin:5px 0;font-weight:900}
+    .cr32-ranking{margin-top:14px;padding:12px;background:#101c2c;border-radius:10px}
+    .cr32-ranking h4{font-size:14px;margin:8px 0}
+    .cr32-ranking p{font-size:13px;margin:5px 0;color:#bfd1e4}
+    @media(max-width:600px){.cr32-category-fields{grid-template-columns:1fr}}
+  `;
+  document.head.append(style);
+
+  const clean = x => String(x ?? '').trim();
+  const safe = x => esc(clean(x));
+  const getValidas = c => Array.isArray(c?.validas) ? c.validas : [];
+  const unique = list => [...new Set(list)];
+  const validDate = value => {
+    const s = clean(value);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const d = new Date(s + 'T12:00:00Z');
+    return Number.isFinite(d.valueOf()) && d.toISOString().slice(0,10) === s;
+  };
+  const defaultPenalty = {maxDays:7,mode:'seconds',secondsPerDay:0.25,positionsPerDay:1};
+  const categories = record => Array.isArray(record?.categories) ? record.categories
+    .map(clean).filter(Boolean).slice(0,4) : null;
+  const parentOf = v => champs.find(c=>getValidas(c).some(x=>x.id===v.id));
+  const hasLegacy = c => Boolean(
+    (c.officialResults||[]).length ||
+    getValidas(c).some(v=>(v.laps||[]).some(l=>l.category==='PRO'||l.category==='ROOKIE'))
+  );
+  const champCategories = c => categories(c) ?? (hasLegacy(c)?['PRO','ROOKIE']:[]);
+  const validCategories = (c,v) => categories(v) ?? champCategories(c);
+  const groupName = (c,v) => validCategories(c,v).length ? validCategories(c,v) : ['GENERAL'];
+
+  function readCategoryInputs(container, prefix) {
+    const values = Array.from(container.querySelectorAll(`[name^="${prefix}"]`))
+      .map(el=>clean(el.value)).filter(Boolean);
+    if (values.length>4) throw Error('Se permiten máximo cuatro categorías.');
+    if (values.some(x=>x.length>35)) throw Error('Cada categoría admite máximo 35 caracteres.');
+    if (unique(values.map(x=>x.toLocaleLowerCase('es'))).length!==values.length)
+      throw Error('No se puede repetir el nombre de una categoría.');
+    return values;
+  }
+  function inputs(prefix, list) {
+    return `<div class="cr32-category-fields">${[0,1,2,3].map(i=>`
+      <label class="cr32-field"><span>Categoría ${i+1}${i===0?' (opcional)':''}</span>
+        <input name="${prefix}${i+1}" maxlength="35" placeholder="${i===0?'Ej.: PRO':'Opcional'}"
+        value="${safe(list[i]||'')}"></label>`).join('')}</div>`;
+  }
+  let selectedId = '__new__';
+  let champId = '';
+  let saving=false;
+  let lastMessage='';
+  let lastError=false;
+
+  function notice(message,error=false) {
+    lastMessage=message;lastError=error;
+    let el=$('cr32Status');
+    if(!el){
+      const host=$('cr32ValidForm')||$('cr32ChampCategories')||$('adminLogged');
+      if(!host)return;
+      el=document.createElement('p');el.id='cr32Status';el.setAttribute('role','status');
+      host.prepend(el);
+    }
+    el.textContent=message;el.dataset.error=String(error);
+    if($('adminMsg'))$('adminMsg').textContent=message;
+  }
+  const checkAdmin=async()=>{
+    if(!admin || !auth.currentUser) throw Error('Inicia sesión con una cuenta administradora.');
+    const a=await getDoc(doc(db,'admins',auth.currentUser.uid));
+    if(!a.exists() || a.data().enabled!==true)
+      throw Error('Tu cuenta no figura como administrador autorizado en Firebase.');
+  };
+  async function saveChampCategories(event) {
+    event.preventDefault();event.stopPropagation();
+    if(saving)return;
+    const c=chosen();if(!c)return notice('Selecciona primero un campeonato.',true);
+    let names;
+    try { names=readCategoryInputs(event.target,'champCategory'); }
+    catch(e){return notice(e.message,true);}
+    saving=true;notice('Guardando categorías del campeonato…');
+    try {
+      await checkAdmin();
+      const ref=doc(db,'campeonatos',c.id);
+      await runTransaction(db,async tx=>{
+        const snap=await tx.get(ref);
+        if(!snap.exists())throw Error('El campeonato no existe en Firebase.');
+        const current={id:c.id,...snap.data()};
+        const oldNames=new Set([
+          ...official(current).map(r=>r.category).filter(Boolean),
+          ...getValidas(current).filter(v=>!Array.isArray(v.categories))
+            .flatMap(v=>(v.laps||[]).map(l=>l.category).filter(Boolean))
+        ]);
+        const allowed=names.length ? names : ['GENERAL'];
+        if([...oldNames].some(n=>!allowed.includes(n))) {
+          throw Error('Hay resultados o vueltas con categorías distintas. Debes conservarlas o corregir los resultados antes de quitarlas.');
+        }
+        tx.update(ref,{categories:names,updatedAt:serverTimestamp()});
+      });
+      const check=await getDoc(ref);
+      if(!check.exists()||JSON.stringify(categories(check.data()))!==JSON.stringify(names))
+        throw Error('Firebase no confirmó las categorías. Comprueba las reglas de seguridad.');
+      champId=c.id;
+      champs=champs.map(x=>x.id===c.id?{...check.data(),id:x.id}:x);
+      render();
+      notice('✓ Categorías del campeonato guardadas: '+(names.join(', ')||'sin categorías.'));
+    }catch(e){console.error('CR32 categorías',e);notice('No se guardaron las categorías: '+(e.code||'')+' '+e.message,true)}
+    finally{saving=false;}
+  }
+
+  function renderManager() {
+    if(!admin)return;
+    const c=chosen(), legacy=$('cr26ValidForm');
+    const holder=legacy?.closest('[data-cr-admin-panel="validas"]');
+    if(!holder||!c)return;
+    // El formulario V26 se sustituye, no se superpone: el código V31 queda sin formulario objetivo.
+    legacy.remove();
+    if(champId!==c.id){selectedId='__new__';champId=c.id;}
+    const vals=getValidas(c);
+    const selected=vals.find(v=>v.id===selectedId);
+    const current=selected||null;
+    const penalty={...defaultPenalty,...(current?.penalty||{})};
+    const inherited=categories(current)===null;
+    holder.querySelector('#cr32ValidForm')?.remove();
+    holder.querySelector('#cr32ChampCategories')?.remove();
+    holder.querySelector('#cr32Scores')?.remove();
+
+    const form=document.createElement('form');
+    form.id='cr32ValidForm';form.className='admin-form';
+    form.innerHTML=`
+      <h3 class="cr32-subtitle">Válidas del campeonato: ${safe(c.name)}</h3>
+      <p class="cr32-tip">Se guardan directamente dentro de este campeonato en Firebase. Las categorías son opcionales (0 a 4).</p>
+      <label class="cr32-field"><span>Seleccionar válida</span>
+        <select name="id" id="cr32Select">
+          <option value="__new__" ${!current?'selected':''}>+ Crear nueva válida</option>
+          ${vals.map(v=>`<option value="${safe(v.id)}" ${selected?.id===v.id?'selected':''}>${safe(v.name)} · ${safe(v.date)}</option>`).join('')}
+        </select></label>
+      <label class="cr32-field"><span>Nombre de la válida</span>
+        <input name="name" maxlength="100" required value="${safe(current?.name||'')}"></label>
+      <label class="cr32-field"><span>Fecha</span>
+        <input name="date" type="date" required value="${safe(current?.date||'')}"></label>
+      <label class="cr32-field"><span>Juego</span>
+        <input name="game" maxlength="80" required value="${safe(current?.game||c.game||'')}"></label>
+      <label class="cr32-field"><span>Pista (opcional)</span>
+        <input name="track" maxlength="100" value="${safe(current?.track||'')}"></label>
+      <label class="cr32-field"><span>Estado</span><select name="status">
+        ${Object.entries(statusLabel).map(([key,label])=>`<option value="${key}" ${current?.status===key?'selected':(!current&&key==='proximo'?'selected':'')}>${safe(label)}</option>`).join('')}
+      </select></label>
+      <label class="cr32-field"><span>Uso de categorías</span><select name="categoryMode" id="cr32CategoryMode">
+        <option value="inherit" ${inherited?'selected':''}>Heredar las del campeonato (${safe(champCategories(c).join(', ')||'ninguna')})</option>
+        <option value="custom" ${!inherited?'selected':''}>Personalizar categorías para esta válida</option>
+      </select></label>
+      <div id="cr32ValidCategories" ${inherited?'hidden':''}>
+        ${inputs('validCategory',categories(current)||[])}
+      </div>
+      <p class="cr32-tip">Sin categorías: todos los pilotos compiten en una clasificación GENERAL. Si defines categorías, cada piloto deberá pertenecer a una de ellas.</p>
+      <label class="cr32-field"><span>Días máximos para recuperar</span>
+        <input name="maxDays" type="number" min="0" max="60" required value="${safe(penalty.maxDays)}"></label>
+      <label class="cr32-field"><span>Penalización</span><select name="mode">
+        <option value="seconds" ${penalty.mode!=='position'?'selected':''}>Segundos por día</option>
+        <option value="position" ${penalty.mode==='position'?'selected':''}>Posiciones por día</option>
+      </select></label>
+      <label class="cr32-field"><span>Segundos por día</span>
+        <input name="secondsPerDay" type="number" min="0" max="10" step="0.001" required value="${safe(penalty.secondsPerDay)}"></label>
+      <label class="cr32-field"><span>Posiciones por día</span>
+        <input name="positionsPerDay" type="number" min="0" max="10" step="1" required value="${safe(penalty.positionsPerDay)}"></label>
+      <button type="submit" class="champ-btn">Guardar válida en Firebase</button>
+    `;
+    holder.prepend(form);
+    const champForm=document.createElement('form');
+    champForm.id='cr32ChampCategories';champForm.className='admin-form';
+    champForm.innerHTML=`<h3 class="cr32-subtitle">Categorías del campeonato</h3>
+       <p class="cr32-tip">Entre cero y cuatro. Si no introduces ninguna, el campeonato tendrá una sola clasificación GENERAL. Las válidas pueden heredarlas o utilizar las suyas.</p>
+       ${inputs('champCategory',champCategories(c))}
+       <button type="submit" class="champ-btn muted">Guardar categorías del campeonato</button>`;
+    holder.insertBefore(champForm,form);
+    if(lastMessage)notice(lastMessage,lastError);
+
+    const scored=vals.filter(v=>Array.isArray(v.laps)&&v.laps.length);
+    if(scored.length){
+      const div=document.createElement('div');div.id='cr32Scores';div.className='cr32-ranking';
+      div.innerHTML='<h3>Clasificaciones por válida</h3>'+scored.map(v=>{
+        const data=cr26Scores(v);
+        const groups=groupName(c,v);
+        return `<h4>${safe(v.name)} · ${safe(v.date)}</h4>${groups.map(cat=>
+          `<p><strong>${safe(cat)}</strong> — ${data.filter(p=>p.category===cat).slice(0,3)
+            .map(x=>safe(x.position)+'. '+safe(x.name)+' ('+x.points+' pts)').join(' · ')||'Sin vueltas'}</p>`).join('')}`;
+      }).join('');
+      holder.append(div);
+    }
+  }
+
+  async function saveValida(event){
+    event.preventDefault();event.stopPropagation();
+    if(saving)return;
+    const f=event.target,c=chosen();
+    if(!c)return notice('Selecciona primero un campeonato.',true);
+    const d=new FormData(f);
+    const fields={
+      name:clean(d.get('name')),date:clean(d.get('date')),game:clean(d.get('game')),
+      track:clean(d.get('track')),status:clean(d.get('status'))
+    };
+    const penalty={
+      maxDays:Number(d.get('maxDays')),
+      mode:d.get('mode')==='position'?'position':'seconds',
+      secondsPerDay:Number(d.get('secondsPerDay')),
+      positionsPerDay:Number(d.get('positionsPerDay'))
+    };
+    let custom=null;
+    try{
+      if(!fields.name||!fields.game||!validDate(fields.date)||!Object.hasOwn(statusLabel,fields.status))
+        throw Error('Faltan nombre, juego, fecha válida o estado.');
+      if(!Number.isInteger(penalty.maxDays)||penalty.maxDays<0||penalty.maxDays>60||
+        !Number.isFinite(penalty.secondsPerDay)||penalty.secondsPerDay<0||penalty.secondsPerDay>10||
+        !Number.isInteger(penalty.positionsPerDay)||penalty.positionsPerDay<0||penalty.positionsPerDay>10)
+        throw Error('Las penalizaciones están fuera del rango permitido.');
+      if(d.get('categoryMode')==='custom')
+        custom=readCategoryInputs(f,'validCategory');
+    }catch(e){return notice(e.message,true)}
+    const id=selectedId!=='__new__'?selectedId:uid();
+    saving=true;notice('Guardando válida en Firebase…');
+    try{
+      await checkAdmin();
+      const ref=doc(db,'campeonatos',c.id);
+      await runTransaction(db,async tx=>{
+        const snap=await tx.get(ref);
+        if(!snap.exists())throw Error('El campeonato seleccionado no existe en Firebase.');
+        const previous=getValidas(snap.data());
+        const pos=previous.findIndex(v=>v.id===id);
+        if(selectedId!=='__new__'&&pos<0)throw Error('La válida fue eliminada. Selecciona crear nueva válida.');
+        const effective=custom ?? champCategories(snap.data());
+        if(pos>=0){
+          const old=previous[pos];
+          const used=unique((old.laps||[]).map(l=>clean(l.category)).filter(Boolean));
+          const allowed=effective.length?effective:['GENERAL'];
+          if(used.some(cat=>!allowed.includes(cat)))
+            throw Error('Hay vueltas registradas con otras categorías. No puedes eliminarlas sin corregir esos registros.');
+        }
+        const updated=previous.map(v=>({...v}));
+        const patch={...fields,penalty};
+        if(custom!==null)patch.categories=custom;
+        if(pos>=0) {
+          const merged={...updated[pos],...patch};
+          if(custom===null)delete merged.categories;
+          updated[pos]=merged;
+        }else{
+          updated.push({id,...patch,...(custom===null?{}:{categories:custom}),laps:[]});
+        }
+        tx.update(ref,{validas:updated,updatedAt:serverTimestamp()});
+      });
+      const snap=await getDoc(ref);
+      if(!snap.exists()||!getValidas(snap.data()).some(v=>v.id===id&&v.name===fields.name&&v.date===fields.date))
+        throw Error('No se pudo verificar el guardado en Firebase. Revisa permisos o conexión.');
+      selectedId=id;cr26Selected=id;
+      champs=champs.map(x=>x.id===c.id?{...snap.data(),id:c.id}:x);
+      render();
+      const year=fields.date.slice(0,4);
+      const y=$('seasonSelect');
+      if(y){
+        if(![...y.options].some(o=>o.value===year))y.add(new Option(year,year));
+        y.value=year;y.dispatchEvent(new Event('change'));
+      }
+      renderCalendar();
+      notice('✓ Válida guardada y comprobada en Firebase. Fecha: '+fields.date+'.');
+    }catch(e){
+      console.error('CRONOS V32 guardado de válida',e);
+      notice('NO SE GUARDÓ: '+(e.code||'error')+'\n'+e.message+
+        (e.code==='permission-denied'?'\nDebes revisar las reglas Firestore: el usuario autorizado necesita permiso para actualizar validas y categories del campeonato.':''),true);
+    }finally{saving=false;}
+  }
+
+  // Un solo cálculo para 0-4 categorías. Conserva las vueltas y penalizaciones.
+  cr26Scores=function(v){
+    const c=parentOf(v);
+    const groups=c?groupName(c,v):['GENERAL'];
+    const pen={...defaultPenalty,...(v.penalty||{})};
+    const byPilot=new Map();
+    for(const l of (v.laps||[])){
+      if(l.valid===false||!valid(ms(l.time))||!l.licenseId)continue;
+      const cat=groups.length===1&&groups[0]==='GENERAL'?'GENERAL':clean(l.category);
+      if(!groups.includes(cat))continue;
+      const days=Math.max(0,Math.floor(Number(l.daysLate)||0));
+      const raw=ms(l.time),adjusted=raw+(pen.mode==='seconds'?Math.round(days*pen.secondsPerDay*1000):0);
+      const key=cat+':'+l.licenseId,old=byPilot.get(key);
+      const next={key:l.licenseId,name:l.name||l.licenseId,category:cat,
+        raw,adjusted,days,places:pen.mode==='position'?days*pen.positionsPerDay:0};
+      if(!old||next.adjusted<old.adjusted||(next.adjusted===old.adjusted&&days<old.days))byPilot.set(key,next);
+    }
+    const results=[];
+    for(const cat of groups){
+      const ordered=[...byPilot.values()].filter(p=>p.category===cat)
+        .sort((a,b)=>a.adjusted-b.adjusted||a.name.localeCompare(b.name,'es'));
+      if(pen.mode==='position'){
+        for(const p of [...ordered].filter(x=>x.places>0)){
+          const from=ordered.indexOf(p);
+          if(from<0)continue;
+          ordered.splice(from,1);
+          ordered.splice(Math.min(from+p.places,ordered.length),0,p);
+        }
+      }
+      ordered.forEach((p,i)=>results.push({...p,position:i+1,points:points[i]||0}));
+    }
+    return results;
+  };
+
+  // V26 genera el panel de gestión de forma dinámica; lo adaptamos en cada render.
+  const oldDraw=cr26DrawAdmin;
+  cr26DrawAdmin=function(...args){
+    oldDraw.apply(this,args);
+    renderManager();
+    updateLapCategory();
+  };
+
+  function updateLapCategory(){
+    const f=$('cr26LapForm'),c=chosen();
+    if(!f||!c)return;
+    const select=f.elements.namedItem('id');
+    const v=getValidas(c).find(x=>x.id===select?.value);
+    const categoriesToShow=groupName(c,v);
+    const sel=f.elements.namedItem('category');
+    if(!sel)return;
+    const old=sel.value;
+    sel.replaceChildren(...categoriesToShow.map(x=>new Option(x,x)));
+    if(categoriesToShow.includes(old))sel.value=old;
+  }
+
+  $('adminLogged')?.addEventListener('change',event=>{
+    if(event.target?.id==='cr32Select'){
+      selectedId=event.target.value;
+      cr26Selected=selectedId;
+      renderAdmin();
+    }
+    if(event.target?.id==='cr32CategoryMode'){
+      const block=$('cr32ValidCategories');
+      if(block)block.hidden=event.target.value!=='custom';
+    }
+    if(event.target?.closest('#cr26LapForm')&&event.target.name==='id')
+      updateLapCategory();
+  });
+
+  // CAPTURA EN WINDOW: ocurre antes de las capturas del DOCUMENT de V30/V31.
+  // Impide que V26 intente guardar categorías personalizadas usando PRO/ROOKIE.
+  window.addEventListener('submit',async e=>{
+    const f=e.target;
+    if(!(f instanceof HTMLFormElement))return;
+    if(f.id==='cr32ValidForm'||f.id==='cr32ChampCategories'){
+      e.preventDefault();e.stopImmediatePropagation();
+      if(f.id==='cr32ValidForm')await saveValida(e);
+      else await saveChampCategories(e);
+      return;
+    }
+    if(f.id!=='cr26LapForm')return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(saving)return;
+    const c=chosen();
+    if(!c)return notice('Selecciona un campeonato.',true);
+    const d=new FormData(f),id=clean(d.get('id')),licenseId=clean(d.get('pilot')),
+      category=clean(d.get('category')),time=clean(d.get('time')),
+      date=clean(d.get('date'));
+    const v=getValidas(c).find(x=>x.id===id);
+    const pilot=profiles().find(x=>x.key===licenseId);
+    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Guayaquil',
+      year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    if(!v||!pilot||!pilot.license||pilot.key!==pilot.license)
+      return notice('Selecciona una válida y un piloto con licencia vinculada.',true);
+    if(!groupName(c,v).includes(category))
+      return notice('Selecciona una categoría válida para esta válida.',true);
+    if(!valid(ms(time))||!validDate(date)||date>today)
+      return notice('La vuelta o fecha no es válida.',true);
+    const days=Math.max(0,Math.floor((Date.parse(date+'T00:00:00Z')-Date.parse(v.date+'T00:00:00Z'))/86400000));
+    if(days>(v.penalty?.maxDays??0))
+      return notice('El registro supera el plazo máximo de recuperación.',true);
+    saving=true;notice('Guardando vuelta…');
+    try{
+      await checkAdmin();
+      const ref=doc(db,'campeonatos',c.id),lapId=uid();
+      await runTransaction(db,async tx=>{
+        const snap=await tx.get(ref);
+        if(!snap.exists())throw Error('Campeonato inexistente.');
+        const vals=getValidas(snap.data()).map(x=>({...x}));
+        const round=vals.find(x=>x.id===id);
+        if(!round)throw Error('La válida ya no existe.');
+        if(round.status==='proximo')throw Error('Pon la válida En curso antes de registrar vueltas.');
+        if(!groupName(snap.data(),round).includes(category))
+          throw Error('La categoría ya no es válida para este evento.');
+        if((round.laps||[]).some(x=>x.licenseId===licenseId && x.category!==category))
+          throw Error('Este piloto ya tiene tiempos registrados en otra categoría.');
+        round.laps=[...(round.laps||[]),{id:lapId,licenseId,name:pilot.name,category,
+          time,valid:d.has('valid'),registeredDate:date,daysLate:days,
+          capturedAt:new Date().toISOString(),source:'admin'}];
+        tx.update(ref,{validas:vals,updatedAt:serverTimestamp()});
+      });
+      const check=await getDoc(ref);
+      if(!check.exists()||!getValidas(check.data()).some(x=>x.id===id&&(x.laps||[]).some(l=>l.id===lapId)))
+        throw Error('No se verificó la vuelta guardada.');
+      champs=champs.map(x=>x.id===c.id?{...check.data(),id:c.id}:x);
+      render();notice('✓ Vuelta guardada correctamente en '+category+'.');
+    }catch(err){console.error('CR32 guardar vuelta',err);notice('No se guardó la vuelta: '+(err.code||'')+' '+err.message,true);}
+    finally{saving=false;}
+  },true);
+
+
+  // Planillas oficiales: las categorías dejan de estar limitadas a PRO y ROOKIE.
+  const previousFinishSheet=renderFinishSheet;
+  renderFinishSheet=function(c){
+    if(c.grandFinal)return previousFinishSheet(c);
+    const used=groupName(c,null),candidates=finishCandidates(c),saved=official(c),locked=closed(c);
+    const groups=used.map(cat=>`<article class="champ-card"><h3>${safe(cat)}</h3>${
+      table(['Posición','Piloto','Puntos'],points.map((pts,i)=>{
+        const old=saved.find(r=>r.category===cat&&r.position===i+1);
+        const options=[...candidates].sort((a,b)=>a[1].name.localeCompare(b[1].name,'es'))
+          .map(([key,p])=>`<option value="${safe(key)}" ${old?.key===key?'selected':''}>${safe(p.name)} · ${safe(key)}</option>`).join('');
+        return row([i+1,`<select name="${safe(cat)}-${i+1}" aria-label="${safe(cat)} posición ${i+1}" ${locked?'disabled':''}>
+          <option value="">Sin piloto</option>${options}</select>`,pts]);
+      }))}</article>`).join('');
+    put('officialResultsContent',`<p class="hint">Categorías actuales: ${used.map(safe).join(', ')}.
+      ${locked?'Reabre el campeonato para modificar resultados.':'Hasta 10 pilotos por categoría. Los puntos se asignan al guardar la planilla.'}</p>
+      <form id="finishSheet" class="admin-form" data-champ="${safe(c.id)}"><div class="category-grid">${groups}</div>
+        ${locked?'':'<div class="champ-action-row"><button class="champ-btn muted" type="submit" value="draft">Guardar borrador</button> <button class="champ-btn" type="submit" value="close">Guardar puntos y finalizar campeonato</button></div>'}</form>`);
+  };
+  finishRows=function(c,selections){
+    const candidates=finishCandidates(c),used=new Set(),rows=[];
+    for(const cat of groupName(c,null)){
+      for(let i=0;i<points.length;i++){
+        const key=selections[`${cat}-${i+1}`];if(!key)continue;
+        if(used.has(key))throw Error('Un piloto no puede tener dos posiciones.');
+        const p=candidates.get(key);if(!p)throw Error('Vincula la licencia del piloto.');
+        used.add(key);
+        rows.push({key,licenseId:key,name:p.name,category:cat,position:i+1,points:points[i]});
+      }
+    }
+    return [...rows,...official(c).filter(r=>r.position>10&&!used.has(r.key)).map(r=>({...r,points:0}))];
+  };
+
+  // En el formulario de las disciplinas de Gran Final se ofrecen las categorías configuradas.
+  const oldRenderAdmin=renderAdmin;
+  renderAdmin=function(...args){
+    const ret=oldRenderAdmin.apply(this,args);
+    const c=chosen(),select=$('finalForm')?.elements?.namedItem('category');
+    if(c&&select){
+      const old=select.value,opts=groupName(c,null);
+      select.replaceChildren(...opts.map(n=>new Option(n,n)));
+      if(opts.includes(old))select.value=old;
+    }
+    return ret;
+  };
+
+  // Render público de válidas con las 0-4 categorías configuradas.
+  card=function(c,detail){
+    const base=cr26CardV25(c,detail);
+    if(!detail||!getValidas(c).length)return base;
+    const html=getValidas(c).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)))
+      .map(v=>{
+        const scores=cr26Scores(v),pen=v.penalty||{};
+        const groups=groupName(c,v);
+        return `<details class="champ-track" open><summary>🏁 ${safe(v.name)} · ${safe(v.date)} ·
+          ${safe(statusLabel[v.status]||v.status)}</summary>
+          <p>${safe(v.game||c.game)} · ${safe(v.track||'Pista por definir')}</p>
+          ${groups.map(cat=>`<h4>${safe(cat)}</h4>${
+            table(['Pos.','Piloto','Vuelta','Penalización','Tiempo ajustado','Puntos'],
+              scores.filter(x=>x.category===cat).map(r=>row([
+                r.position,safe(r.name),fmt(r.raw),
+                pen.mode==='position'?(r.places?`+${r.places} posiciones`:'—'):
+                  (r.days?`+${((r.adjusted-r.raw)/1000).toFixed(3)} s`:'—'),
+                fmt(r.adjusted),r.points
+              ])))}`).join('')}
+          </details>`;
+      }).join('');
+    return base.replace(/<\/article>$/,html+'</article>');
+  };
+
+  // Guardado de resultados de Gran Final con categorías personalizadas.
+  window.addEventListener('submit',async event=>{
+    const form=event.target;
+    if(!(form instanceof HTMLFormElement)||form.id!=='finalForm')return;
+    event.preventDefault();event.stopImmediatePropagation();
+    if(saving)return;
+    const c=chosen(),d=new FormData(form);
+    if(!c?.grandFinal)return notice('Selecciona un campeonato marcado como Gran Final.',true);
+    const category=clean(d.get('category')),stage=clean(d.get('stage'));
+    const position=Number(d.get('position')),entryIndex=Number(d.get('entry'));
+    const entry=entries(c)[entryIndex];
+    if(!groupName(c,null).includes(category)||!['f1','acc','rally'].includes(stage)||
+      !Number.isInteger(position)||position<1||position>999||!entry?.p.licenseId)
+      return notice('Datos de Gran Final inválidos. El piloto debe tener licencia.',true);
+    saving=true;notice('Guardando resultado de Gran Final…');
+    try{
+      await checkAdmin();
+      const ref=doc(db,'campeonatos',c.id),key=entry.p.licenseId;
+      await runTransaction(db,async tx=>{
+        const snap=await tx.get(ref);
+        if(!snap.exists())throw Error('Campeonato inexistente.');
+        const data=snap.data(),current=finalResults(data);
+        if(!groupName(data,null).includes(category))throw Error('Categoría desactualizada.');
+        const filtered=current.filter(r=>!(r.key===key&&r.stage===stage));
+        if(filtered.some(r=>r.stage===stage&&r.category===category&&r.position===position))
+          throw Error('Posición ya ocupada.');
+        if(filtered.some(r=>r.key===key&&r.category!==category))
+          throw Error('El piloto ya compite en otra categoría.');
+        tx.update(ref,{finalResults:[...filtered,{key,licenseId:key,name:entry.p.name,
+          category,stage,position,points:points[position-1]||0}],updatedAt:serverTimestamp()});
+      });
+      const snapshot=await getDoc(ref);
+      if(!snapshot.exists()||!finalResults(snapshot.data()).some(r=>
+        r.key===key&&r.stage===stage&&r.category===category&&r.position===position))
+        throw Error('Firebase no confirmó el resultado.');
+      champs=champs.map(x=>x.id===c.id?{...snapshot.data(),id:c.id}:x);
+      render();notice('✓ Resultado de Gran Final guardado en '+category+'.');
+    }catch(error){console.error('CR32 Gran Final',error);
+      notice('No se guardó: '+(error.code||'')+' '+error.message,true);}
+    finally{saving=false;}
+  },true);
+
+  // Primer render. Los cambios de Firestore también reactivan el render normal.
+  if(admin) renderAdmin();
+})();
