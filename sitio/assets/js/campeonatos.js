@@ -41,7 +41,7 @@ const avg=p=>Number.isFinite(p.avg)?p.avg.toFixed(3)+'%':'—';
 function renderAnnual(){const data=annual(),q=val('rankingSearch').toLowerCase(),filter=val('rankingCategory')||'all',match=p=>`${p.name} ${p.license}`.toLowerCase().includes(q);const filtered=data.filter(p=>match(p)&&(filter==='all'||p.category===filter));put('annualRankingBody',filtered.map(p=>row([data.indexOf(p)+1,link(p),esc(p.category),p.participations,p.wins,p.podiums,avg(p),`<strong>${p.total}</strong>`])).join('')||empty(8));for(const cat of cats){const all=data.filter(p=>p.category===cat);put(cat==='PRO'?'proRankingBody':'rookieRankingBody',all.filter(match).map(p=>row([all.indexOf(p)+1,link(p),avg(p),p.total])).join('')||empty(4))}put('pointsByRoundBody',filtered.map(p=>row([data.indexOf(p)+1,link(p),...[1,3,5,7,9,11].map(m=>{const rs=p.rs.filter(r=>month(r.c)===m);return rs.length?rs.reduce((s,r)=>s+r.points,0):'—'}),p.total])).join('')||empty(9));}
 function renderCalendar(){const cs=sorted().filter(c=>year(c)===season());put('annualCalendar',months.map((m,i)=>{const events=cs.filter(c=>month(c)===i+1);return `<article class="calendar-month ${i===11?'grand-final':i%2===0?'official':'special'}"><span class="month-name">${m}</span>${events.length?events.map(c=>`<h3>${esc(c.name)}</h3><p>${esc(c.game)} · ${esc(statusLabel[c.status]||'')}</p>`).join(''):season()==='2027'?`<h3>${esc(agenda[i])}</h3><p>${esc(games[i])}</p><p>Planificado · fecha pendiente</p>`:'<p>Sin eventos</p>'}</article>`}).join(''));msg(rounds().length|| (season()==='2027'?6:0),'statRounds');msg(rounds().filter(closed).length,'statCompleted');const es=cs.flatMap(entries);msg(new Set(es.map(e=>e.key)).size,'statPilots');msg(es.reduce((a,e)=>a+e.p.laps.length,0),'statLaps')}
 function trackHtml(c,t){const ps=ranked(t),leader=ps[0],key=`${c.id}:${t.id}`,page=Math.min(pages.get(key)||0,Math.max(0,Math.ceil(ps.length/20)-1)),visible=ps.slice(page*20,page*20+20);const pro=ps.slice(0,10),threshold=ps.length?(best(ps[0])+best(ps.at(-1)))/2:Infinity,rookie=ps.slice(10).filter(p=>best(p)>=threshold).slice(0,10);let html='';for(let i=0;i<visible.length;i+=5){const group=visible.slice(i,i+5),n=Math.max(4,...group.map(p=>p.laps.length));html+=`<section class="cr-tanda"><h4>Grupo ${page*4+i/5+1}</h4>${table(['Pos.','Piloto',...Array.from({length:n},(_,j)=>`Vuelta ${j+1}`),'Mejor tiempo','Dif. líder'],group.map((p,j)=>row([page*20+i+j+1,link({name:p.name,key:p.licenseId||`${c.id}:${t.id}:${p.id}`}),...Array.from({length:n},(_,k)=>{const v=p.laps[k];return v?`<span class="${ms(v)===best(p)?'champ-best':''}">${esc(v)}</span>`:'—'}),fmt(best(p)),leader===p?'LÍDER':`+${((best(p)-best(leader))/1000).toFixed(3)}`])))}</section>`}const catTable=arr=>table(['Pos.','Piloto','Mejor tiempo'],arr.map((p,i)=>row([i+1,esc(p.name),fmt(best(p))])));return `<details class="champ-track" open><summary>${esc(t.name)} · ${ps.length} pilotos con tiempo</summary>${html||'<p>Sin tiempos registrados.</p>'}${ps.length>20?`<nav class="cr-pages"><button data-page="-1" data-key="${esc(key)}" ${page===0?'disabled':''}>❮</button><span>Página ${page+1} / ${Math.ceil(ps.length/20)}</span><button data-page="1" data-key="${esc(key)}" ${(page+1)*20>=ps.length?'disabled':''}>❯</button></nav>`:''}<p class="hint">Umbral ROOKIE provisional: ${fmt(Math.round(threshold))}. Los pilotos fuera de ambos rangos siguen clasificando.</p><div class="category-grid"><div><h4>PRO · clasificatoria</h4>${catTable(pro)}</div><div><h4>ROOKIE · clasificatoria</h4>${catTable(rookie)}</div></div></details>`}
-function card(c,detail){return `<article class="champ-card"><span class="champ-pill ${closed(c)?'red':'green'}">${esc(statusLabel[c.status]||'')}</span><span class="champ-pill">${esc(c.game)}</span><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><p>${esc(c.date)} ${c.seasonRound?'· Válida puntuable':''}</p>${detail?(c.tracks||[]).map(t=>trackHtml(c,t)).join('')+ (official(c).length?`<h3>Resultados ${closed(c)?'oficiales':'provisionales'}</h3>${cats.map(cat=>`<h4>${cat}</h4>${table(['Pos.','Piloto','Puntos'],official(c).filter(r=>r.category===cat).sort((a,b)=>a.position-b.position).map(r=>row([r.position,link(r),r.points])))}`).join('')}`:''):''}</article>`}
+function card(c,detail){return `<article class="champ-card"><span class="champ-pill ${closed(c)?'red':'green'}">${esc(statusLabel[c.status]||'')}</span><span class="champ-pill">${esc(c.game)}</span><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><p>${esc(c.date)} ${c.seasonRound?'· Válida puntuable':''}</p>${detail?(c.tracks||[]).map(t=>trackHtml(c,t)).join('')+ (official(c).length?`<h3>Resultados ${closed(c)?'oficiales':'provisionales'}</h3>${[...new Set(official(c).map(r=>r.category))].map(cat=>`<h4>${esc(cat)}</h4>${table(['Pos.','Piloto','Puntos'],official(c).filter(r=>r.category===cat).sort((a,b)=>a.position-b.position).map(r=>row([r.position,link(r),r.points])))}`).join('')}`:''):''}</article>`}
 function gameKey(s){s=String(s||'').toLowerCase();return s.includes('f1')?'f1':s.includes('assetto')?'acc':s.includes('rally')?'rally':''}
 // V22: tarjetas resumidas y detalle en ventana modal.
 let openChampId='';
@@ -90,7 +90,7 @@ function renderFinal(){
  for(const c of cs)for(const r of finalResults(c)){const k=r.key;if(!map.has(k))map.set(k,{...r,stages:{}});map.get(k).stages[r.stage]=r.points}
  const list=[...map.values()].map(p=>{const base=annualPoints.get(p.key)||0,stageTotal=Object.values(p.stages).reduce((s,v)=>s+v,0);return {...p,base,stageTotal,total:base+stageTotal,complete:['f1','acc','rally'].every(k=>Object.hasOwn(p.stages,k))}});
  const head=$('grandFinalBody')?.closest('table')?.querySelector('thead tr');if(head)head.innerHTML=['Pos.','Piloto','Categoría','Temporada','F1 25','GT3','Rally','Total'].map(h=>`<th>${esc(h)}</th>`).join('');
- put('grandFinalBody',cats.flatMap(cat=>list.filter(p=>p.category===cat).sort((a,b)=>Number(b.complete)-Number(a.complete)||b.total-a.total).map((p,i)=>row([p.complete?i+1:'Pend.',link(p),cat,p.base,p.stages.f1??'—',p.stages.acc??'—',p.stages.rally??'—',p.total]))).join('')||empty(8));
+ put('grandFinalBody',[...new Set(list.map(p=>p.category))].flatMap(cat=>list.filter(p=>p.category===cat).sort((a,b)=>Number(b.complete)-Number(a.complete)||b.total-a.total).map((p,i)=>row([p.complete?i+1:'Pend.',link(p),cat,p.base,p.stages.f1??'—',p.stages.acc??'—',p.stages.rally??'—',p.total]))).join('')||empty(8));
  const hint=document.querySelector('#gran-final > .champ-card .hint');if(hint)hint.textContent='Temporada: hasta 150 puntos. Gran Final: hasta 75 puntos. Total combinado: hasta 225 puntos. Los resultados de diciembre son provisionales hasta cerrar la Gran Final. Los empates requieren resolución oficial.';
 }
 
@@ -170,7 +170,7 @@ $('adminLogged').addEventListener('submit',e=>{const f=e.target;if(!['pilotRegis
  if(f.id==='manage'){const v=String(d.get('value')).trim(),i=Number(d.get('index'));if(['removeLap','removePilot'].includes(op)&&!confirm('¿Confirmar eliminación?'))return;if(op==='link'){const l=license(v);if(!l)throw Error('Licencia requerida');const existing=profiles().find(p=>p.key===l);if(existing&&existing.name.toLowerCase()!==entry.p.name.toLowerCase()&&!confirm('¿Vincular al mismo piloto de licencia '+l+'?'))return}await write(c=>{guardClosed(c);const {t,p}=locate(c,entry),key=p.licenseId||entry.key;if(op==='correct'){if(!p.laps[i]||!valid(ms(v)))throw Error('Vuelta o tiempo inválido');p.laps[i]=v}else if(op==='removeLap'){if(!p.laps[i])throw Error('Vuelta inexistente');p.laps.splice(i,1)}else if(op==='rename'){if(!v)throw Error('Nombre requerido');p.name=v;return {tracks:c.tracks,officialResults:official(c).map(r=>r.key===key?{...r,name:v}:r),finalResults:finalResults(c).map(r=>r.key===key?{...r,name:v}:r)}}else if(op==='link'){const l=license(v);if(t.pilots.some(x=>x.id!==p.id&&x.licenseId===l))throw Error('Licencia duplicada en pista');if(l!==key&&(official(c).some(r=>r.key===key)||finalResults(c).some(r=>r.key===key)))throw Error('Quita sus resultados antes de cambiar la licencia.');p.licenseId=l}else if(op==='removePilot'){if(official(c).some(r=>r.key===key)||finalResults(c).some(r=>r.key===key))throw Error('Quita los resultados del piloto primero');t.pilots=t.pilots.filter(x=>x.id!==p.id)}return {tracks:c.tracks}});return}
  const category=String(d.get('category')),position=Number(d.get('position')),stage=String(d.get('stage'));if(!cats.includes(category)||!Number.isInteger(position)||position<1||position>999)throw Error('Resultado inválido');await write(c=>{guardClosed(c);const {p}=locate(c,entry);if(!p.licenseId)throw Error('Vincula una licencia primero');const key=p.licenseId,r={key,licenseId:key,name:p.name,category,position,points:points[position-1]||0};if(f.id==='officialForm'){const rows=official(c).filter(r=>r.key!==key);if(rows.some(r=>r.category===category&&r.position===position))throw Error('Posición ocupada');return {officialResults:[...rows,r]}}if(!c.grandFinal||!['f1','acc','rally'].includes(stage))throw Error('Etapa inválida');const rows=finalResults(c).filter(r=>!(r.key===key&&r.stage===stage));if(rows.some(r=>r.key===key&&r.category!==category))throw Error('Usa la misma categoría en las tres etapas');if(rows.some(r=>r.stage===stage&&r.category===category&&r.position===position))throw Error('Posición ocupada');return {finalResults:[...rows,{...r,stage}]}})
 })});
-$('adminLogged').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const action=b.dataset.action;if(!action&&!b.dataset.remove&&!b.dataset.finalRemove)return;act(async()=>{const c=chosen();if(!c)return;if(b.dataset.remove||b.dataset.finalRemove){if(!confirm('¿Quitar resultado?'))return;await write(c=>{guardClosed(c);return b.dataset.remove?{officialResults:official(c).filter(r=>r.key!==b.dataset.remove)}:{finalResults:finalResults(c).filter(r=>!(r.key===b.dataset.finalRemove&&r.stage===b.dataset.stage))}});return}if(action==='delete'){if(!admin||!auth.currentUser)throw Error('Acceso no autorizado');if(!confirm('¿Eliminar permanentemente '+c.name+'? Se borrarán sus tiempos, posiciones y puntos. El ranking anual y la Gran Final se recalcularán.'))return;if(closed(c)||official(c).length||finalResults(c).length){if(prompt('Este campeonato tiene resultados o está finalizado. Escribe ELIMINAR para confirmar:')!=='ELIMINAR')return;}await runTransaction(db,async tx=>{const ref=doc(db,'campeonatos',c.id),snap=await tx.get(ref);if(!snap.exists())throw Error('El campeonato ya no existe');const fresh=snap.data();if(fresh.status!==c.status||JSON.stringify(official(fresh))!==JSON.stringify(official(c))||JSON.stringify(finalResults(fresh))!==JSON.stringify(finalResults(c))||JSON.stringify(fresh.tracks||[])!==JSON.stringify(c.tracks||[]))throw Error('Los datos cambiaron. Revisa y confirma nuevamente.');tx.delete(ref)});msg('Campeonato eliminado. Ranking actualizado.');return}if(action==='track'){const n=prompt('Nombre de la pista')?.trim();if(n)await write(c=>{guardClosed(c);return {tracks:[...(c.tracks||[]),{id:uid(),name:n,pilots:[]}]}});return}if(action==='status'){const s=prompt('Estado: proximo, en_curso, finalizado',c.status);if(!s)return;if(!Object.hasOwn(statusLabel,s))throw Error('Estado inválido');if(s==='finalizado'&&c.seasonRound&&!closed(c)){ showAdminOptionV25('results');$('officialResultsAdmin').scrollIntoView({block:'start'});msg('Completa la planilla y pulsa Guardar puntos y finalizar campeonato.');return;}if(!confirm('¿Confirmar cambio de estado? Los puntos solo cuentan al finalizar.'))return;await write(c=>({status:s}));return}if(action==='edit'){const name=prompt('Nombre',c.name),game=prompt('Juego',c.game),date=prompt('Fecha AAAA-MM-DD',c.date),description=prompt('Descripción',c.description||'');if([name,game,date,description].some(x=>x===null))return;if(!name.trim()||!game.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Datos inválidos');if(c.seasonRound&&date.slice(0,7)!==c.date.slice(0,7))throw Error('Quita primero la marca de válida oficial.');await write(c=>{guardClosed(c);return {name:name.trim(),game:game.trim(),date,description}})}})});
+$('adminLogged').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const action=b.dataset.action;if(!action&&!b.dataset.remove&&!b.dataset.finalRemove)return;act(async()=>{const c=chosen();if(!c)return;if(b.dataset.remove||b.dataset.finalRemove){if(!confirm('¿Quitar resultado?'))return;await write(c=>{guardClosed(c);return b.dataset.remove?{officialResults:official(c).filter(r=>r.key!==b.dataset.remove)}:{finalResults:finalResults(c).filter(r=>!(r.key===b.dataset.finalRemove&&r.stage===b.dataset.stage))}});return}if(action==='delete'){if(Object.keys(c.crPilotNumberRegistry||{}).length)throw Error('Este campeonato contiene el registro maestro de números. No se puede eliminar sin trasladarlo.');if(!admin||!auth.currentUser)throw Error('Acceso no autorizado');if(!confirm('¿Eliminar permanentemente '+c.name+'? Se borrarán sus tiempos, posiciones y puntos. El ranking anual y la Gran Final se recalcularán.'))return;if(closed(c)||official(c).length||finalResults(c).length){if(prompt('Este campeonato tiene resultados o está finalizado. Escribe ELIMINAR para confirmar:')!=='ELIMINAR')return;}await runTransaction(db,async tx=>{const ref=doc(db,'campeonatos',c.id),snap=await tx.get(ref);if(!snap.exists())throw Error('El campeonato ya no existe');const fresh=snap.data();if(fresh.status!==c.status||JSON.stringify(official(fresh))!==JSON.stringify(official(c))||JSON.stringify(finalResults(fresh))!==JSON.stringify(finalResults(c))||JSON.stringify(fresh.tracks||[])!==JSON.stringify(c.tracks||[]))throw Error('Los datos cambiaron. Revisa y confirma nuevamente.');tx.delete(ref)});msg('Campeonato eliminado. Ranking actualizado.');return}if(action==='track'){const n=prompt('Nombre de la pista')?.trim();if(n)await write(c=>{guardClosed(c);return {tracks:[...(c.tracks||[]),{id:uid(),name:n,pilots:[]}]}});return}if(action==='status'){const s=prompt('Estado: proximo, en_curso, finalizado',c.status);if(!s)return;if(!Object.hasOwn(statusLabel,s))throw Error('Estado inválido');if(s==='finalizado'&&c.seasonRound&&!closed(c)){ showAdminOptionV25('results');$('officialResultsAdmin').scrollIntoView({block:'start'});msg('Completa la planilla y pulsa Guardar puntos y finalizar campeonato.');return;}if(!confirm('¿Confirmar cambio de estado? Los puntos solo cuentan al finalizar.'))return;await write(c=>({status:s}));return}if(action==='edit'){const name=prompt('Nombre',c.name),game=prompt('Juego',c.game),date=prompt('Fecha AAAA-MM-DD',c.date),description=prompt('Descripción',c.description||'');if([name,game,date,description].some(x=>x===null))return;if(!name.trim()||!game.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Datos inválidos');if(c.seasonRound&&date.slice(0,7)!==c.date.slice(0,7))throw Error('Quita primero la marca de válida oficial.');await write(c=>{guardClosed(c);return {name:name.trim(),game:game.trim(),date,description}})}})});
 function render(){const old=season(),ys=[...new Set(['2027','2026',...champs.map(year).filter(y=>/^\d{4}$/.test(y))])].sort().reverse();put('seasonSelect',ys.map(y=>`<option>${y}</option>`).join(''));$('seasonSelect').value=ys.includes(old)?old:'2027';try{renderCalendar();renderAnnual();renderResults();renderProfiles();renderFinal()}catch(error){console.error('Vista pública:',error);msg('Error al mostrar una sección: '+error.message,'crStatus')}finally{try{renderAdmin()}catch(error){console.error('Administración:',error);msg('No se pudo cargar la administración: '+error.message)}}}
 $('seasonSelect').onchange=()=>{renderCalendar();renderAnnual();renderResults();renderProfiles();renderFinal()};$('rankingSearch').oninput=renderAnnual;$('rankingCategory').onchange=renderAnnual;$('pilotSearch').oninput=renderProfiles;$('championshipFilter').onchange=renderResults;$('gameFilter').onchange=renderResults;
 document.addEventListener('click',e=>{if(e.target.closest('[data-champ-live]'))return;const opener=e.target.closest('[data-champ-open]');if(opener){openChampId=opener.dataset.champOpen;refreshChampDialog();if(!champDialog.open)champDialog.showModal();return;}const p=e.target.closest('[data-profile]');if(p){if(champDialog.open)champDialog.close();activeProfile=p.dataset.profile;renderProfiles();$('pilotProfile').scrollIntoView({block:'start'})}const b=e.target.closest('[data-page]');if(b&&!b.disabled){pages.set(b.dataset.key,Math.max(0,(pages.get(b.dataset.key)||0)+Number(b.dataset.page)));renderResults()}});
@@ -218,7 +218,7 @@ function renderChampLive(error=''){
   const all=`<article class="champ-card"><h3>Clasificación general · ${ps.length} pilotos con tiempo</h3>${table(headers,rows(ps,leader))}</article>`;
   return `<section><div class="live-track-title"><span class="champ-kicker">PISTA / TRAMO</span><h2>${esc(t.name)}</h2></div>${all}<div class="category-grid">${rankCard('Categoría PRO',pro,'pro-ranking')}${rankCard('Categoría ROOKIE',rookie,'rookie-ranking')}</div><p class="hint">Categorías clasificatorias ${closed(c)?'históricas':'provisionales'} · Umbral ROOKIE: ${fmt(Math.round(mid))} · Diferencia respecto al líder de cada tabla.</p></section>`;
  }).join('');
- const rs=official(c);const officialBlock=rs.length?`<article class="champ-card"><h3>Resultados ${closed(c)?'oficiales':'provisionales'} y puntos</h3><div class="category-grid">${cats.map(cat=>`<div><h4>${cat}</h4>${table(['Pos.','Piloto','Puntos'],rs.filter(r=>r.category===cat).sort((a,b)=>a.position-b.position).map(r=>row([r.position,esc(r.name),r.points])))}</div>`).join('')}</div></article>`:'';
+ const rs=official(c);const officialBlock=rs.length?`<article class="champ-card"><h3>Resultados ${closed(c)?'oficiales':'provisionales'} y puntos</h3><div class="category-grid">${[...new Set(rs.map(r=>r.category))].map(cat=>`<div><h4>${esc(cat)}</h4>${table(['Pos.','Piloto','Puntos'],rs.filter(r=>r.category===cat).sort((a,b)=>a.position-b.position).map(r=>row([r.position,esc(r.name),r.points])))}</div>`).join('')}</div></article>`:'';
  const fs=finalResults(c);const finalBlock=fs.length?`<article class="champ-card"><h3>Resultados ${closed(c)?'oficiales':'provisionales'} por disciplina</h3>${table(['Disciplina','Categoría','Pos.','Piloto','Puntos'],[...fs].sort((a,b)=>String(a.stage).localeCompare(String(b.stage))||String(a.category).localeCompare(String(b.category))||a.position-b.position).map(r=>row([esc(({f1:'F1 25',acc:'ACC',rally:'Rally'})[r.stage]||r.stage),esc(r.category),r.position,esc(r.name),r.points])))}</article>`:'';
  liveScreen.innerHTML=head+officialBlock+finalBlock+(blocks||'<div class="champ-empty">Aún no hay pistas ni tiempos publicados. La pantalla se actualizará automáticamente al registrarlos.</div>');
 }
@@ -275,7 +275,7 @@ const renderAdminV24=renderAdmin;
 renderAdmin=function(){renderAdminV24();if(admin)arrangeAdminV25();};
 $('editChamp').onchange=()=>{adminOptionV25='';renderAdmin();};
 
-onSnapshot(collection(db,'campeonatos'),s=>{champs=s.docs.map(d=>({...d.data(),id:d.id}));msg('Campeonatos actualizados','crStatus');render()},e=>{msg('Error de conexión: '+e.message,'crStatus');if(isChampLive)renderChampLive(e.message)});
+onSnapshot(collection(db,'campeonatos'),s=>{champs=s.docs.map(d=>({...d.data(),id:d.id}));msg('Campeonatos actualizados','crStatus');try{render()}finally{document.dispatchEvent(new CustomEvent('cronos:data',{detail:champs}))}},e=>{msg('Error de conexión: '+e.message,'crStatus');if(isChampLive)renderChampLive(e.message)});
 
 /*
  * CRONOS RACING V26
@@ -1113,224 +1113,7 @@ function cr26DrawAdmin() {
         suman puntos automáticamente.
       </p>
 
-      <form
-        id="cr26ValidForm"
-        class="admin-form"
-      >
-
-        <label>
-          Seleccionar válida
-
-          <select name="id">
-            <option
-              value="__new__"
-              ${
-                !current
-                  ? 'selected'
-                  : ''
-              }
-            >
-              + Crear nueva válida
-            </option>
-
-            ${options}
-          </select>
-        </label>
-
-        <label>
-          Nombre
-
-          <input
-            name="name"
-            required
-            maxlength="100"
-            value="${
-              esc(
-                current?.name || ''
-              )
-            }"
-          >
-        </label>
-
-        <label>
-          Fecha de la válida
-
-          <input
-            name="date"
-            type="date"
-            required
-            value="${
-              esc(
-                current?.date || ''
-              )
-            }"
-          >
-        </label>
-
-        <label>
-          Juego
-
-          <input
-            name="game"
-            maxlength="80"
-            required
-            value="${
-              esc(
-                current?.game ||
-                c.game ||
-                ''
-              )
-            }"
-          >
-        </label>
-
-        <label>
-          Pista
-
-          <input
-            name="track"
-            maxlength="100"
-            value="${
-              esc(
-                current?.track || ''
-              )
-            }"
-          >
-        </label>
-
-        <label>
-          Estado
-
-          <select name="status">
-            ${
-              Object.entries(
-                statusLabel
-              ).map(
-                ([k, label]) => `
-                  <option
-                    value="${k}"
-                    ${
-                      current?.status === k
-                        ? 'selected'
-                        : ''
-                    }
-                  >
-                    ${label}
-                  </option>
-                `
-              ).join('')
-            }
-          </select>
-        </label>
-
-        <label>
-          Plazo máximo para recuperar
-          (días)
-
-          <input
-            name="maxDays"
-            type="number"
-            min="0"
-            max="60"
-            value="${
-              esc(
-                current?.penalty
-                  ?.maxDays ?? 7
-              )
-            }"
-            required
-          >
-        </label>
-
-        <label>
-          Modalidad de penalización
-
-          <select name="mode">
-            <option
-              value="seconds"
-              ${
-                current?.penalty
-                  ?.mode !== 'position'
-                    ? 'selected'
-                    : ''
-              }
-            >
-              Segundos por día
-            </option>
-
-            <option
-              value="position"
-              ${
-                current?.penalty
-                  ?.mode === 'position'
-                    ? 'selected'
-                    : ''
-              }
-            >
-              Posiciones por día
-            </option>
-          </select>
-        </label>
-
-        <label>
-          Segundos por día
-
-          <input
-            name="secondsPerDay"
-            type="number"
-            step="0.001"
-            min="0"
-            max="10"
-            value="${
-              esc(
-                current?.penalty
-                  ?.secondsPerDay ??
-                0.25
-              )
-            }"
-          >
-        </label>
-
-        <label>
-          Posiciones por día
-
-          <input
-            name="positionsPerDay"
-            type="number"
-            step="1"
-            min="0"
-            max="10"
-            value="${
-              esc(
-                current?.penalty
-                  ?.positionsPerDay ??
-                1
-              )
-            }"
-          >
-        </label>
-
-        <div class="champ-action-row">
-          <button class="champ-btn">
-            Guardar válida
-          </button>
-
-          <button
-            type="button"
-            class="champ-btn muted"
-            data-cr26-delete="${
-              esc(selected)
-            }"
-            ${
-              !selected
-                ? 'disabled'
-                : ''
-            }
-          >
-            Eliminar válida
-          </button>
-        </div>
-      </form>
+<p class="hint">Utiliza el gestor único de válidas y categorías.</p>
 
       ${
         table(
@@ -1598,8 +1381,6 @@ $('adminLogged').addEventListener(
 
     if (
       ![
-        'cr26ValidForm',
-        'cr26LapForm',
         'cr26PhotoForm'
       ].includes(f.id)
     ) {
@@ -1615,278 +1396,6 @@ $('adminLogged').addEventListener(
         throw Error(
           'Acceso no autorizado'
         );
-      }
-
-      /* GUARDAR VÁLIDA */
-
-      if (
-        f.id === 'cr26ValidForm'
-      ) {
-        const id = String(
-          d.get('id') || ''
-        );
-
-        const name = String(
-          d.get('name') || ''
-        ).trim();
-
-        const date = String(
-          d.get('date') || ''
-        );
-
-        const game = String(
-          d.get('game') || ''
-        ).trim();
-
-        const track = String(
-          d.get('track') || ''
-        ).trim();
-
-        const status = String(
-          d.get('status') || 'proximo'
-        );
-
-        const maxDays = Number(
-          d.get('maxDays')
-        );
-
-        const secondsPerDay = Number(
-          d.get('secondsPerDay')
-        );
-
-        const positionsPerDay = Number(
-          d.get('positionsPerDay')
-        );
-
-        if (
-          !name ||
-          !game ||
-          !Number.isFinite(
-            cr26UTC(date)
-          ) ||
-          !statusLabel[status]
-        ) {
-          throw Error(
-            'Completa nombre, juego, fecha y estado.'
-          );
-        }
-
-        if (
-          !Number.isInteger(maxDays) ||
-          maxDays < 0 ||
-          maxDays > 60 ||
-          !Number.isFinite(secondsPerDay) ||
-          secondsPerDay < 0 ||
-          secondsPerDay > 10 ||
-          !Number.isInteger(positionsPerDay) ||
-          positionsPerDay < 0 ||
-          positionsPerDay > 10
-        ) {
-          throw Error(
-            'Configuración de penalización fuera de rango.'
-          );
-        }
-
-        const mode =
-          String(d.get('mode')) ===
-          'position'
-            ? 'position'
-            : 'seconds';
-
-        await write(c => {
-          const vals =
-            cr26Rounds(c).map(
-              v => ({ ...v })
-            );
-
-          const index =
-            vals.findIndex(
-              v => v.id === id
-            );
-
-          const info = {
-            name,
-            date,
-            game,
-            track,
-            status,
-            penalty: {
-              maxDays,
-              mode,
-              secondsPerDay,
-              positionsPerDay
-            }
-          };
-
-          if (index >= 0) {
-            vals[index] = {
-              ...vals[index],
-              ...info
-            };
-          } else {
-            const v = {
-              id: uid(),
-              ...info,
-              laps: []
-            };
-
-            vals.push(v);
-
-            cr26Selected = v.id;
-          }
-
-          return {
-            validas: vals
-          };
-        });
-
-        msg(
-          'Válida guardada. Calendario y clasificación actualizados.'
-        );
-
-        return;
-      }
-
-      /* REGISTRAR VUELTA */
-
-      if (
-        f.id === 'cr26LapForm'
-      ) {
-        const id = String(
-          d.get('id') || ''
-        );
-
-        const pilotKey = String(
-          d.get('pilot') || ''
-        );
-
-        const category = String(
-          d.get('category') || ''
-        );
-
-        const time = String(
-          d.get('time') || ''
-        ).trim();
-
-        const date = String(
-          d.get('date') || ''
-        );
-
-        const lapValid =
-          d.has('valid');
-
-        const p = profiles().find(
-          x => x.key === pilotKey
-        );
-
-        if (
-          !p ||
-          !p.license ||
-          p.key !== p.license
-        ) {
-          throw Error(
-            'Vincula primero la licencia del piloto.'
-          );
-        }
-
-        if (
-          !cats.includes(category) ||
-          !valid(ms(time)) ||
-          !Number.isFinite(cr26UTC(date))
-        ) {
-          throw Error(
-            'Categoría, tiempo o fecha inválidos.'
-          );
-        }
-
-        if (
-          date > cr26Today()
-        ) {
-          throw Error(
-            'No se pueden registrar fechas futuras.'
-          );
-        }
-
-        await write(c => {
-          const vals =
-            cr26Rounds(c).map(
-              v => ({ ...v })
-            );
-
-          const v = vals.find(
-            v => v.id === id
-          );
-
-          if (!v) {
-            throw Error(
-              'Selecciona una válida registrada.'
-            );
-          }
-
-          if (
-            v.status === 'proximo'
-          ) {
-            throw Error(
-              'La válida debe estar en curso o finalizada.'
-            );
-          }
-
-          const lateDays =
-            cr26Late(
-              date,
-              v.date
-            );
-
-          if (
-            lateDays >
-            (
-              v.penalty?.maxDays ?? 0
-            )
-          ) {
-            throw Error(
-              'Fuera del plazo permitido para recuperación.'
-            );
-          }
-
-          if (
-            (v.laps || []).some(
-              l =>
-                l.licenseId === p.key &&
-                l.category !== category
-            )
-          ) {
-            throw Error(
-              'El piloto ya está inscrito en otra categoría de esta válida.'
-            );
-          }
-
-          v.laps = [
-            ...(v.laps || []),
-            {
-              id: uid(),
-              licenseId: p.key,
-              name: p.name,
-              category,
-              time,
-              valid: lapValid,
-              registeredDate: date,
-              daysLate: lateDays,
-              capturedAt:
-                new Date().toISOString(),
-              source: 'admin'
-            }
-          ];
-
-          return {
-            validas: vals
-          };
-        });
-
-        msg(
-          'Tiempo guardado. Ranking actualizado automáticamente.'
-        );
-
-        return;
       }
 
       /* SUBIR FOTO */
@@ -2221,7 +1730,8 @@ if (!isChampLive) {
 
     // Reutilizar las secciones originales.
     // No se duplican formularios ni identificadores.
-    container.replaceChildren(...available);
+    for (const child of [...container.children]) { if (!available.includes(child)) { child.hidden = true; main.append(child); } }
+    container.append(...available);
 
     // Mantener la administración operativa.
     available.forEach(section => {
@@ -2659,369 +2169,6 @@ if (!isChampLive) {
   draw();
 })();
 
-/* ============================================================
-   CRONOS RACING V30 — CORRECCIÓN DE VÁLIDAS Y CALENDARIO
-   Pegar UNA SOLA VEZ al final de sitio/assets/js/campeonatos.js
-   Requiere V25+V26; compatible con V27/V28.
-   No cambia datos anteriores ni reglas de Firebase.
-   ============================================================ */
-(() => {
-  'use strict';
-  if (document.getElementById('cr30-calendar-fix')) return;
-  const style = document.createElement('style');
-  style.id = 'cr30-calendar-fix';
-  style.textContent = `
-    .cr30-event{margin:8px 0 13px;padding:12px;border:1px solid #314258;border-radius:10px;background:#0c1524}
-    .cr30-event button{display:block;width:100%;background:none;border:0;color:#eef4ff;cursor:pointer;text-align:left;padding:0;font-size:15px;font-weight:800}
-    .cr30-event button:hover{text-decoration:underline;text-decoration-color:#eb2038}
-    .cr30-event p{margin:3px 0;color:#aabed5;font-size:12px}
-    .cr30-status{margin:12px 0;padding:12px 14px;border-radius:10px;border:1px solid #315c88;background:#12223a;color:#e5f3ff;font-size:13px}
-    .cr30-status[data-error="true"]{border-color:#b53245;background:#33131c;color:#ffd4d9}
-  `;
-  document.head.append(style);
-
-  const strictDate = s => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s))) return false;
-    const d = new Date(String(s) + 'T12:00:00Z');
-    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0,10) === s;
-  };
-  const yr = value => String(value || '').slice(0,4);
-  const getValidas = c => Array.isArray(c.validas) ? c.validas : [];
-  const eventStatus = s => statusLabel[s] || 'Por definir';
-  let requestedSeason = '';
-
-  // Permite seleccionar años de las válidas aunque el campeonato padre pertenezca a otro año.
-  function syncYears() {
-    const select = $('seasonSelect');
-    if (!select) return false;
-    const current = requestedSeason || select.value || '2027';
-    const years = new Set(['2026','2027']);
-    champs.forEach(c => {
-      if (/^\d{4}$/.test(yr(c.date))) years.add(yr(c.date));
-      getValidas(c).forEach(v => {
-        if (/^\d{4}$/.test(yr(v.date))) years.add(yr(v.date));
-      });
-    });
-    const sortedYears = [...years].sort((a,b) => b.localeCompare(a));
-    const desired = sortedYears.includes(current) ? current : sortedYears[0];
-    if ([...select.options].map(o=>o.value).join('|') !== sortedYears.join('|')) {
-      select.replaceChildren(...sortedYears.map(y => new Option(y,y)));
-    }
-    const changed = select.value !== desired;
-    select.value = desired;
-    requestedSeason = desired;
-    return changed;
-  }
-
-  // A diferencia del filtro V26, se incluyen las válidas de TODOS los campeonatos
-  // cuyo propio año coincida con la temporada visible.
-  renderCalendar = function () {
-    const activeYear = season();
-    const events = [];
-    champs.forEach(c => {
-      if (yr(c.date) === activeYear) events.push({
-        id: c.id, parent:'', name:c.name || 'Campeonato',
-        date:c.date, game:c.game || '', status:c.status,
-        type: c.grandFinal ? 'Gran Final' : 'Campeonato'
-      });
-      getValidas(c).forEach(v => {
-        if (yr(v.date) === activeYear) events.push({
-          id:c.id,parent:c.name || 'Campeonato', name:v.name || 'Válida',
-          date:v.date,game:v.game || c.game || '',status:v.status,type:'Válida'
-        });
-      });
-    });
-    events.sort((a,b)=>String(a.date).localeCompare(String(b.date)) ||
-      String(a.name).localeCompare(String(b.name),'es'));
-
-    const html = months.map((monthName,index) => {
-      const monthly = events.filter(e => Number(String(e.date).slice(5,7)) === index+1);
-      return `<article class="calendar-month ${index===11?'grand-final':index%2===0?'official':'special'}">
-        <span class="month-name">${esc(monthName)}</span>
-        ${monthly.length ? monthly.map(e => `<div class="cr30-event">
-          <button type="button" data-champ-open="${esc(e.id)}">${esc(e.name)}</button>
-          <p>${esc(e.type)} · ${esc(e.date)} · ${esc(e.game)}</p>
-          ${e.parent ? `<p>Campeonato: ${esc(e.parent)}</p>` : ''}
-          <p>Estado: ${esc(eventStatus(e.status))}</p>
-        </div>`).join('') : '<p>Sin eventos registrados.</p>'}
-      </article>`;
-    }).join('');
-    put('annualCalendar',html);
-    const roundsInYear = champs.reduce((count,c)=>count +
-      (c.seasonRound && yr(c.date)===activeYear ? 1:0) +
-      getValidas(c).filter(v=>yr(v.date)===activeYear).length,0);
-    const completedInYear = champs.reduce((count,c)=>count +
-      (c.seasonRound && yr(c.date)===activeYear && c.status==='finalizado'?1:0) +
-      getValidas(c).filter(v=>yr(v.date)===activeYear && v.status==='finalizado').length,0);
-    msg(roundsInYear,'statRounds');
-    msg(completedInYear,'statCompleted');
-    const entriesInYear = champs.flatMap(c=>yr(c.date)===activeYear?entries(c):[]);
-    const lapsInYear = champs.flatMap(c=>getValidas(c).filter(v=>yr(v.date)===activeYear).flatMap(v=>v.laps||[]));
-    msg(new Set([...entriesInYear.map(x=>x.key),...lapsInYear.map(l=>l.licenseId)].filter(Boolean)).size,'statPilots');
-    msg(entriesInYear.reduce((n,e)=>n+(e.p.laps||[]).length,0)+lapsInYear.length,'statLaps');
-  };
-
-  // Integramos la lista de años con el render de Firebase y del podio actual.
-  const baseRender = render;
-  render = function (...args) {
-    const result = baseRender.apply(this,args);
-    if (!document.body.classList.contains('champ-live-mode') &&
-        !document.body.classList.contains('live-mode')) {
-      const yearChanged = syncYears();
-      renderCalendar();
-      if (yearChanged) {
-        renderAnnual();renderResults();renderProfiles();renderFinal();
-        // Actualiza los podios existentes, que escuchan los cambios de temporada.
-        $('seasonSelect')?.dispatchEvent(new Event('change'));
-      }
-    }
-    return result;
-  };
-
-  // Conserva la elección del usuario entre actualizaciones de Firestore.
-  $('seasonSelect')?.addEventListener('change', () => {
-    requestedSeason = $('seasonSelect').value;
-  });
-
-  function report(text,isError=false) {
-    const f=$('cr26ValidForm');
-    const panel=$('cr26Modules') || $('adminLogged');
-    if (!panel) {msg(text);return;}
-    let note=$('cr30SaveFeedback');
-    if (!note) {
-      note=document.createElement('div');note.id='cr30SaveFeedback';
-      note.className='cr30-status';note.setAttribute('role','status');
-      if (f) f.after(note); else panel.prepend(note);
-    }
-    note.dataset.error=String(isError);
-    note.textContent=text;
-    msg(text);
-  }
-
-  // Este manejador utiliza captura para evitar dobles guardados con el formulario V26.
-  // Las demás operaciones del administrador mantienen sus eventos existentes.
-  $('adminLogged')?.addEventListener('submit',e => {
-    const f=e.target;
-    if (!f || f.id !== 'cr26ValidForm') return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    const formData = new FormData(f);
-    const id = String(formData.get('id')||'');
-    const fields = {
-      name: String(formData.get('name')||'').trim(),
-      date: String(formData.get('date')||''),
-      game: String(formData.get('game')||'').trim(),
-      track: String(formData.get('track')||'').trim(),
-      status: String(formData.get('status')||'proximo')
-    };
-    const penalty = {
-      maxDays: Number(formData.get('maxDays')),
-      mode: formData.get('mode')==='position'?'position':'seconds',
-      secondsPerDay: Number(formData.get('secondsPerDay')),
-      positionsPerDay: Number(formData.get('positionsPerDay'))
-    };
-    if (!fields.name || !fields.game || !strictDate(fields.date) ||
-        !Object.hasOwn(statusLabel,fields.status)) {
-      report('Revisa el nombre, juego, fecha y estado de la válida.',true);return;
-    }
-    if (!Number.isInteger(penalty.maxDays) || penalty.maxDays<0 || penalty.maxDays>60 ||
-        !Number.isFinite(penalty.secondsPerDay) || penalty.secondsPerDay<0 || penalty.secondsPerDay>10 ||
-        !Number.isInteger(penalty.positionsPerDay) || penalty.positionsPerDay<0 || penalty.positionsPerDay>10) {
-      report('La penalización está fuera de los límites permitidos.',true);return;
-    }
-    const c = chosen();
-    if (!admin || !c) {report('Selecciona un campeonato e inicia sesión de administrador.',true);return;}
-    const newId = id && id!=='__new__' ? id : uid();
-    const saveChampId = c.id;
-    report('Guardando válida en Firebase…');
-    act(async()=>{
-      try {
-        await write(fresh => {
-          if (fresh.id!==saveChampId) throw Error('El campeonato seleccionado cambió.');
-          const vals=getValidas(fresh).map(v=>({...v}));
-          const at=vals.findIndex(v=>v.id===newId);
-          if (id && id!=='__new__' && at===-1) throw Error('Esta válida ya no existe; vuelve a seleccionarla.');
-          if (at>=0) vals[at]={...vals[at],...fields,penalty};
-          else vals.push({id:newId,...fields,penalty,laps:[]});
-          return {validas:vals};
-        });
-        // Leer después del commit distingue guardado real de un cambio solo visual.
-        const snap=await getDoc(doc(db,'campeonatos',saveChampId));
-        const saved=snap.exists() && getValidas(snap.data()).some(v=>
-          v.id===newId && v.name===fields.name && v.date===fields.date);
-        if(!saved)throw Error('Firebase no devolvió la válida guardada. Revisa conexión y permisos.');
-        cr26Selected=newId;
-        requestedSeason=yr(fields.date);
-        syncYears();
-        render();
-        report('✓ Válida guardada y verificada en Firebase. Calendario '+requestedSeason+' actualizado.');
-      } catch(err) {
-        console.error('CRONOS V30: error al guardar válida',err);
-        report('No se guardó la válida: '+(err?.message||String(err)),true);
-      }
-    });
-  },true);
-
-  // V27 utiliza el ID "calendario" en el botón, pero el HTML real
-  // llama "proximos" a esa sección. Se corrige la ventana emergente.
-  const mainMenu = $('crMenuV27');
-  mainMenu?.addEventListener('click', e => {
-    const button = e.target.closest('[data-cr-open="calendario"]');
-    if (!button) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    const dialog = $('crModalV27');
-    const body = $('crModalContentV27');
-    const title = $('crModalTitleV27');
-    const calendar = $('proximos');
-    if (!dialog || !body || !calendar) return;
-    if (title) title.textContent = 'Calendario anual';
-    body.replaceChildren(calendar);
-    calendar.hidden = false;
-    syncYears();
-    renderCalendar();
-    if (!dialog.open) dialog.showModal();
-    dialog.scrollTop = 0;
-  }, true);
-
-  // Forzar una primera presentación coherente tras cargar el módulo.
-  syncYears();
-  renderCalendar();
-})();
-
-/* CRONOS RACING V31 — Guardado verificado de válidas.
-   Agregar AL FINAL de sitio/assets/js/campeonatos.js, después de V30.
-   No modificar reglas ni eliminar datos de Firestore. */
-(() => {
-  'use strict';
-  const KEY = 'cr31-validas';
-  if (document.getElementById(KEY)) return;
-  const style = document.createElement('style');
-  style.id = KEY;
-  style.textContent = `
-    #cr31Status{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
-      z-index:100000;max-width:min(96vw,680px);padding:15px 20px;background:#13263a;
-      border:1px solid #4773a0;border-radius:13px;color:#f1f7ff;box-shadow:0 12px 30px #0009;
-      font-size:14px;line-height:1.5;white-space:pre-wrap}
-    #cr31Status[data-error="true"]{background:#421c24;border-color:#e0505d}
-    #cr31Status[hidden]{display:none!important}`;
-  document.head.append(style);
-  const notice = document.createElement('div');
-  notice.id = 'cr31Status';
-  notice.setAttribute('role','status');
-  notice.setAttribute('aria-live','polite');
-  notice.hidden = true;
-  document.body.append(notice);
-  const show = (message, error = false) => {
-    notice.textContent = message;
-    notice.dataset.error = String(error);
-    notice.hidden = false;
-    const adminMessage = document.getElementById('adminMsg');
-    if (adminMessage) adminMessage.textContent = message;
-  };
-  const validDate = value => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const date = new Date(value + 'T12:00:00Z');
-    return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value;
-  };
-  const allValidas = record => Array.isArray(record?.validas) ? record.validas : [];
-  let saving = false;
-
-  // Captura EN DOCUMENT antes de los manejadores anteriores V26 y V30.
-  document.addEventListener('submit', async event => {
-    const form = event.target;
-    if (!(form instanceof HTMLFormElement) || form.id !== 'cr26ValidForm') return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (saving) { show('Ya se está guardando una válida. Evita pulsar dos veces.', true); return; }
-
-    const data = new FormData(form);
-    const selectedId = String(data.get('id') || '');
-    const fields = {
-      name: String(data.get('name') || '').trim(),
-      date: String(data.get('date') || '').trim(),
-      game: String(data.get('game') || '').trim(),
-      track: String(data.get('track') || '').trim(),
-      status: String(data.get('status') || '').trim()
-    };
-    const penalty = {
-      maxDays: Number(data.get('maxDays')),
-      mode: data.get('mode') === 'position' ? 'position' : 'seconds',
-      secondsPerDay: Number(data.get('secondsPerDay')),
-      positionsPerDay: Number(data.get('positionsPerDay'))
-    };
-    if (!fields.name || !fields.game || !validDate(fields.date) ||
-        !Object.prototype.hasOwnProperty.call(statusLabel, fields.status)) {
-      show('Completa el nombre, juego, fecha y estado de la válida.', true);return;
-    }
-    if (!Number.isInteger(penalty.maxDays) || penalty.maxDays < 0 || penalty.maxDays > 60 ||
-        !Number.isFinite(penalty.secondsPerDay) || penalty.secondsPerDay < 0 || penalty.secondsPerDay > 10 ||
-        !Number.isInteger(penalty.positionsPerDay) || penalty.positionsPerDay < 0 || penalty.positionsPerDay > 10) {
-      show('Revisa las penalizaciones: 0–60 días y valores de 0–10.', true);return;
-    }
-    const current = typeof chosen === 'function' ? chosen() : null;
-    const user = auth.currentUser;
-    if (!user || !admin || !current) {
-      show('Inicia sesión como administrador y selecciona un campeonato.', true);return;
-    }
-    const id = selectedId && selectedId !== '__new__' ? selectedId : crypto.randomUUID();
-    const championshipId = current.id;
-    const button = form.querySelector('[type="submit"],button:not([type="button"])');
-    saving = true;
-    if (button) button.disabled = true;
-    show('Guardando la válida en Firebase…');
-    try {
-      const adminSnapshot = await getDoc(doc(db, 'admins', user.uid));
-      if (!adminSnapshot.exists() || adminSnapshot.data().enabled !== true) {
-        throw Object.assign(new Error('Tu cuenta no está habilitada en admins/{UID}.'), {code:'permission-denied'});
-      }
-      const ref = doc(db, 'campeonatos', championshipId);
-      await runTransaction(db, async tx => {
-        const snap = await tx.get(ref);
-        if (!snap.exists()) throw new Error('El campeonato fue eliminado o no existe.');
-        const previous = allValidas(snap.data());
-        const position = previous.findIndex(v => v.id === id);
-        if (selectedId && selectedId !== '__new__' && position === -1) {
-          throw new Error('La válida seleccionada ya no existe. Selecciona «Crear nueva válida».');
-        }
-        const next = previous.map(v => ({...v}));
-        if (position >= 0) next[position] = {...next[position], ...fields, penalty};
-        else next.push({id, ...fields, penalty, laps:[]});
-        tx.update(ref, {validas:next, updatedAt:serverTimestamp()});
-      });
-      const verified = await getDoc(ref);
-      const found = verified.exists() && allValidas(verified.data()).some(v =>
-        v.id === id && v.name === fields.name && v.date === fields.date);
-      if (!found) throw new Error('No se pudo verificar el guardado. Comprueba la conexión y vuelve a consultar Firebase.');
-
-      cr26Selected = id;
-      champs = champs.map(c => c.id === championshipId ? {...verified.data(), id:c.id} : c);
-      render();
-      const seasonInput = document.getElementById('seasonSelect');
-      const year = fields.date.slice(0,4);
-      if (seasonInput) {
-        if (![...seasonInput.options].some(o=>o.value === year)) seasonInput.add(new Option(year,year));
-        seasonInput.value = year;
-        seasonInput.dispatchEvent(new Event('change'));
-      }
-      renderCalendar();
-      show('✓ Guardado comprobado en Firebase: '+fields.name+' · '+fields.date+'. Revisa el calendario '+year+'.');
-    } catch (error) {
-      console.error('CRONOS V31 · No se guardó la válida', error);
-      const code = String(error?.code || 'error');
-      const hint = code.includes('permission-denied') ?
-        'Firebase rechazó la escritura. Revisa las reglas de Firestore de campeonatos y la autorización admins/{UID}.' :
-        code.includes('unavailable') ? 'Firebase no está disponible. Revisa internet e inténtalo nuevamente.' :
-        code.includes('resource-exhausted') ? 'Se alcanzó una cuota o límite de Firebase.' :
-        'Revisa el detalle del error en la consola del navegador (F12).';
-      show('NO SE GUARDÓ · '+code+'\n'+String(error?.message || error)+'\n'+hint, true);
-    } finally {
-      saving = false;
-      if (button?.isConnected) button.disabled = false;
-    }
-  }, true);
-})();
-
 /* ===============================================================
  CRONOS RACING V32 — ADMINISTRACIÓN DE VÁLIDAS Y CATEGORÍAS
  Instalar UNA SOLA VEZ al final de:
@@ -3070,7 +2217,7 @@ if (!isChampLive) {
     (c.officialResults||[]).length ||
     getValidas(c).some(v=>(v.laps||[]).some(l=>l.category==='PRO'||l.category==='ROOKIE'))
   );
-  const champCategories = c => categories(c) ?? (hasLegacy(c)?['PRO','ROOKIE']:[]);
+  const champCategories = c => categories(c) ?? unique([...(c.officialResults||[]).map(r=>r.category),...(c.finalResults||[]).map(r=>r.category),...getValidas(c).filter(v=>categories(v)===null).flatMap(v=>(v.laps||[]).map(l=>l.category))].filter(Boolean)).slice(0,4);
   const validCategories = (c,v) => categories(v) ?? champCategories(c);
   const groupName = (c,v) => validCategories(c,v).length ? validCategories(c,v) : ['GENERAL'];
 
@@ -3113,204 +2260,6 @@ if (!isChampLive) {
     if(!a.exists() || a.data().enabled!==true)
       throw Error('Tu cuenta no figura como administrador autorizado en Firebase.');
   };
-  async function saveChampCategories(event) {
-    event.preventDefault();event.stopPropagation();
-    if(saving)return;
-    const c=chosen();if(!c)return notice('Selecciona primero un campeonato.',true);
-    let names;
-    try { names=readCategoryInputs(event.target,'champCategory'); }
-    catch(e){return notice(e.message,true);}
-    saving=true;notice('Guardando categorías del campeonato…');
-    try {
-      await checkAdmin();
-      const ref=doc(db,'campeonatos',c.id);
-      await runTransaction(db,async tx=>{
-        const snap=await tx.get(ref);
-        if(!snap.exists())throw Error('El campeonato no existe en Firebase.');
-        const current={id:c.id,...snap.data()};
-        const oldNames=new Set([
-          ...official(current).map(r=>r.category).filter(Boolean),
-          ...getValidas(current).filter(v=>!Array.isArray(v.categories))
-            .flatMap(v=>(v.laps||[]).map(l=>l.category).filter(Boolean))
-        ]);
-        const allowed=names.length ? names : ['GENERAL'];
-        if([...oldNames].some(n=>!allowed.includes(n))) {
-          throw Error('Hay resultados o vueltas con categorías distintas. Debes conservarlas o corregir los resultados antes de quitarlas.');
-        }
-        tx.update(ref,{categories:names,updatedAt:serverTimestamp()});
-      });
-      const check=await getDoc(ref);
-      if(!check.exists()||JSON.stringify(categories(check.data()))!==JSON.stringify(names))
-        throw Error('Firebase no confirmó las categorías. Comprueba las reglas de seguridad.');
-      champId=c.id;
-      champs=champs.map(x=>x.id===c.id?{...check.data(),id:x.id}:x);
-      render();
-      notice('✓ Categorías del campeonato guardadas: '+(names.join(', ')||'sin categorías.'));
-    }catch(e){console.error('CR32 categorías',e);notice('No se guardaron las categorías: '+(e.code||'')+' '+e.message,true)}
-    finally{saving=false;}
-  }
-
-  function renderManager() {
-    if(!admin)return;
-    const c=chosen(), legacy=$('cr26ValidForm');
-    const holder=legacy?.closest('[data-cr-admin-panel="validas"]');
-    if(!holder||!c)return;
-    // El formulario V26 se sustituye, no se superpone: el código V31 queda sin formulario objetivo.
-    legacy.remove();
-    if(champId!==c.id){selectedId='__new__';champId=c.id;}
-    const vals=getValidas(c);
-    const selected=vals.find(v=>v.id===selectedId);
-    const current=selected||null;
-    const penalty={...defaultPenalty,...(current?.penalty||{})};
-    const inherited=categories(current)===null;
-    holder.querySelector('#cr32ValidForm')?.remove();
-    holder.querySelector('#cr32ChampCategories')?.remove();
-    holder.querySelector('#cr32Scores')?.remove();
-
-    const form=document.createElement('form');
-    form.id='cr32ValidForm';form.className='admin-form';
-    form.innerHTML=`
-      <h3 class="cr32-subtitle">Válidas del campeonato: ${safe(c.name)}</h3>
-      <p class="cr32-tip">Se guardan directamente dentro de este campeonato en Firebase. Las categorías son opcionales (0 a 4).</p>
-      <label class="cr32-field"><span>Seleccionar válida</span>
-        <select name="id" id="cr32Select">
-          <option value="__new__" ${!current?'selected':''}>+ Crear nueva válida</option>
-          ${vals.map(v=>`<option value="${safe(v.id)}" ${selected?.id===v.id?'selected':''}>${safe(v.name)} · ${safe(v.date)}</option>`).join('')}
-        </select></label>
-      <label class="cr32-field"><span>Nombre de la válida</span>
-        <input name="name" maxlength="100" required value="${safe(current?.name||'')}"></label>
-      <label class="cr32-field"><span>Fecha</span>
-        <input name="date" type="date" required value="${safe(current?.date||'')}"></label>
-      <label class="cr32-field"><span>Juego</span>
-        <input name="game" maxlength="80" required value="${safe(current?.game||c.game||'')}"></label>
-      <label class="cr32-field"><span>Pista (opcional)</span>
-        <input name="track" maxlength="100" value="${safe(current?.track||'')}"></label>
-      <label class="cr32-field"><span>Estado</span><select name="status">
-        ${Object.entries(statusLabel).map(([key,label])=>`<option value="${key}" ${current?.status===key?'selected':(!current&&key==='proximo'?'selected':'')}>${safe(label)}</option>`).join('')}
-      </select></label>
-      <label class="cr32-field"><span>Uso de categorías</span><select name="categoryMode" id="cr32CategoryMode">
-        <option value="inherit" ${inherited?'selected':''}>Heredar las del campeonato (${safe(champCategories(c).join(', ')||'ninguna')})</option>
-        <option value="custom" ${!inherited?'selected':''}>Personalizar categorías para esta válida</option>
-      </select></label>
-      <div id="cr32ValidCategories" ${inherited?'hidden':''}>
-        ${inputs('validCategory',categories(current)||[])}
-      </div>
-      <p class="cr32-tip">Sin categorías: todos los pilotos compiten en una clasificación GENERAL. Si defines categorías, cada piloto deberá pertenecer a una de ellas.</p>
-      <label class="cr32-field"><span>Días máximos para recuperar</span>
-        <input name="maxDays" type="number" min="0" max="60" required value="${safe(penalty.maxDays)}"></label>
-      <label class="cr32-field"><span>Penalización</span><select name="mode">
-        <option value="seconds" ${penalty.mode!=='position'?'selected':''}>Segundos por día</option>
-        <option value="position" ${penalty.mode==='position'?'selected':''}>Posiciones por día</option>
-      </select></label>
-      <label class="cr32-field"><span>Segundos por día</span>
-        <input name="secondsPerDay" type="number" min="0" max="10" step="0.001" required value="${safe(penalty.secondsPerDay)}"></label>
-      <label class="cr32-field"><span>Posiciones por día</span>
-        <input name="positionsPerDay" type="number" min="0" max="10" step="1" required value="${safe(penalty.positionsPerDay)}"></label>
-      <button type="submit" class="champ-btn">Guardar válida en Firebase</button>
-    `;
-    holder.prepend(form);
-    const champForm=document.createElement('form');
-    champForm.id='cr32ChampCategories';champForm.className='admin-form';
-    champForm.innerHTML=`<h3 class="cr32-subtitle">Categorías del campeonato</h3>
-       <p class="cr32-tip">Entre cero y cuatro. Si no introduces ninguna, el campeonato tendrá una sola clasificación GENERAL. Las válidas pueden heredarlas o utilizar las suyas.</p>
-       ${inputs('champCategory',champCategories(c))}
-       <button type="submit" class="champ-btn muted">Guardar categorías del campeonato</button>`;
-    holder.insertBefore(champForm,form);
-    if(lastMessage)notice(lastMessage,lastError);
-
-    const scored=vals.filter(v=>Array.isArray(v.laps)&&v.laps.length);
-    if(scored.length){
-      const div=document.createElement('div');div.id='cr32Scores';div.className='cr32-ranking';
-      div.innerHTML='<h3>Clasificaciones por válida</h3>'+scored.map(v=>{
-        const data=cr26Scores(v);
-        const groups=groupName(c,v);
-        return `<h4>${safe(v.name)} · ${safe(v.date)}</h4>${groups.map(cat=>
-          `<p><strong>${safe(cat)}</strong> — ${data.filter(p=>p.category===cat).slice(0,3)
-            .map(x=>safe(x.position)+'. '+safe(x.name)+' ('+x.points+' pts)').join(' · ')||'Sin vueltas'}</p>`).join('')}`;
-      }).join('');
-      holder.append(div);
-    }
-  }
-
-  async function saveValida(event){
-    event.preventDefault();event.stopPropagation();
-    if(saving)return;
-    const f=event.target,c=chosen();
-    if(!c)return notice('Selecciona primero un campeonato.',true);
-    const d=new FormData(f);
-    const fields={
-      name:clean(d.get('name')),date:clean(d.get('date')),game:clean(d.get('game')),
-      track:clean(d.get('track')),status:clean(d.get('status'))
-    };
-    const penalty={
-      maxDays:Number(d.get('maxDays')),
-      mode:d.get('mode')==='position'?'position':'seconds',
-      secondsPerDay:Number(d.get('secondsPerDay')),
-      positionsPerDay:Number(d.get('positionsPerDay'))
-    };
-    let custom=null;
-    try{
-      if(!fields.name||!fields.game||!validDate(fields.date)||!Object.hasOwn(statusLabel,fields.status))
-        throw Error('Faltan nombre, juego, fecha válida o estado.');
-      if(!Number.isInteger(penalty.maxDays)||penalty.maxDays<0||penalty.maxDays>60||
-        !Number.isFinite(penalty.secondsPerDay)||penalty.secondsPerDay<0||penalty.secondsPerDay>10||
-        !Number.isInteger(penalty.positionsPerDay)||penalty.positionsPerDay<0||penalty.positionsPerDay>10)
-        throw Error('Las penalizaciones están fuera del rango permitido.');
-      if(d.get('categoryMode')==='custom')
-        custom=readCategoryInputs(f,'validCategory');
-    }catch(e){return notice(e.message,true)}
-    const id=selectedId!=='__new__'?selectedId:uid();
-    saving=true;notice('Guardando válida en Firebase…');
-    try{
-      await checkAdmin();
-      const ref=doc(db,'campeonatos',c.id);
-      await runTransaction(db,async tx=>{
-        const snap=await tx.get(ref);
-        if(!snap.exists())throw Error('El campeonato seleccionado no existe en Firebase.');
-        const previous=getValidas(snap.data());
-        const pos=previous.findIndex(v=>v.id===id);
-        if(selectedId!=='__new__'&&pos<0)throw Error('La válida fue eliminada. Selecciona crear nueva válida.');
-        const effective=custom ?? champCategories(snap.data());
-        if(pos>=0){
-          const old=previous[pos];
-          const used=unique((old.laps||[]).map(l=>clean(l.category)).filter(Boolean));
-          const allowed=effective.length?effective:['GENERAL'];
-          if(used.some(cat=>!allowed.includes(cat)))
-            throw Error('Hay vueltas registradas con otras categorías. No puedes eliminarlas sin corregir esos registros.');
-        }
-        const updated=previous.map(v=>({...v}));
-        const patch={...fields,penalty};
-        if(custom!==null)patch.categories=custom;
-        if(pos>=0) {
-          const merged={...updated[pos],...patch};
-          if(custom===null)delete merged.categories;
-          updated[pos]=merged;
-        }else{
-          updated.push({id,...patch,...(custom===null?{}:{categories:custom}),laps:[]});
-        }
-        tx.update(ref,{validas:updated,updatedAt:serverTimestamp()});
-      });
-      const snap=await getDoc(ref);
-      if(!snap.exists()||!getValidas(snap.data()).some(v=>v.id===id&&v.name===fields.name&&v.date===fields.date))
-        throw Error('No se pudo verificar el guardado en Firebase. Revisa permisos o conexión.');
-      selectedId=id;cr26Selected=id;
-      champs=champs.map(x=>x.id===c.id?{...snap.data(),id:c.id}:x);
-      render();
-      const year=fields.date.slice(0,4);
-      const y=$('seasonSelect');
-      if(y){
-        if(![...y.options].some(o=>o.value===year))y.add(new Option(year,year));
-        y.value=year;y.dispatchEvent(new Event('change'));
-      }
-      renderCalendar();
-      notice('✓ Válida guardada y comprobada en Firebase. Fecha: '+fields.date+'.');
-    }catch(e){
-      console.error('CRONOS V32 guardado de válida',e);
-      notice('NO SE GUARDÓ: '+(e.code||'error')+'\n'+e.message+
-        (e.code==='permission-denied'?'\nDebes revisar las reglas Firestore: el usuario autorizado necesita permiso para actualizar validas y categories del campeonato.':''),true);
-    }finally{saving=false;}
-  }
-
   // Un solo cálculo para 0-4 categorías. Conserva las vueltas y penalizaciones.
   cr26Scores=function(v){
     const c=parentOf(v);
@@ -3349,7 +2298,7 @@ if (!isChampLive) {
   const oldDraw=cr26DrawAdmin;
   cr26DrawAdmin=function(...args){
     oldDraw.apply(this,args);
-    renderManager();
+    $("cr26ValidForm")?.remove();
     updateLapCategory();
   };
 
@@ -3385,12 +2334,6 @@ if (!isChampLive) {
   window.addEventListener('submit',async e=>{
     const f=e.target;
     if(!(f instanceof HTMLFormElement))return;
-    if(f.id==='cr32ValidForm'||f.id==='cr32ChampCategories'){
-      e.preventDefault();e.stopImmediatePropagation();
-      if(f.id==='cr32ValidForm')await saveValida(e);
-      else await saveChampCategories(e);
-      return;
-    }
     if(f.id!=='cr26LapForm')return;
     e.preventDefault();e.stopImmediatePropagation();
     if(saving)return;
@@ -3532,7 +2475,7 @@ if (!isChampLive) {
       await runTransaction(db,async tx=>{
         const snap=await tx.get(ref);
         if(!snap.exists())throw Error('Campeonato inexistente.');
-        const data=snap.data(),current=finalResults(data);
+        const data=snap.data(),current=finalResults(data);guardClosed(data);
         if(!groupName(data,null).includes(category))throw Error('Categoría desactualizada.');
         const filtered=current.filter(r=>!(r.key===key&&r.stage===stage));
         if(filtered.some(r=>r.stage===stage&&r.category===category&&r.position===position))
@@ -3555,486 +2498,6 @@ if (!isChampLive) {
 
   // Primer render. Los cambios de Firestore también reactivan el render normal.
   if(admin) renderAdmin();
-})();
-/* ==============================================================
-   CRONOS RACING V34 — NÚMERO DE PILOTO ÚNICO CR-000, CR-001...
-   PEGAR UNA SOLA VEZ AL FINAL DE sitio/assets/js/campeonatos.js
-   Conserva licencia deportiva, vueltas, categorías y resultados.
-   Los números se guardan en pilotNumber y el registro maestro
-   en crPilotNumberRegistry dentro de un campeonato existente.
-   ============================================================== */
-
-import {
-  getDocsFromServer as cr34GetDocsFromServer
-} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-
-(() => {
-  'use strict';
-
-  if (document.getElementById('cr34NumberStyle')) return;
-
-  const style = document.createElement('style');
-  style.id = 'cr34NumberStyle';
-  style.textContent = `
-    #cr34Tools{margin:12px 0;padding:16px;border:1px solid #3a607f;
-      background:#0a1828;border-radius:13px}
-    #cr34Tools h3{margin:0 0 8px;font-size:20px;color:#fff}
-    #cr34Tools p{font-size:13px;color:#c0d2e4;margin:8px 0}
-    #cr34Tools button{background:#e11939;color:#fff;border:0;
-      border-radius:9px;padding:10px 15px;cursor:pointer;font-weight:900}
-    #cr34Tools button:disabled{opacity:.55;cursor:wait}
-    #cr34Status{font-size:13px;white-space:pre-wrap;padding:10px;
-      border-radius:9px;border:1px solid #365c78;margin-top:12px}
-    #cr34Status[data-error="true"]{color:#ffcfda;border-color:#e24c62}
-    #pilotRegister .cr34-number-field{margin:10px 0;display:grid;gap:8px}
-    #pilotRegister .cr34-number-field select{width:100%}
-    .cr34-number{color:#85ccff;font-weight:900;font-size:12px;
-      margin-left:7px;white-space:nowrap}
-  `;
-  document.head.append(style);
-
-  const N = n => 'CR-' + String(n).padStart(3, '0');
-  const numberPattern = /^CR-(\d{3,})$/;
-  const clean = value => String(value ?? '').trim();
-  const norm = value => clean(value).normalize('NFD')
-    .replace(/[\u0300-\u036f]/g,'').toLowerCase()
-    .replace(/\s+/g,' ');
-  const validNumber = x => numberPattern.test(clean(x)) && Number.isSafeInteger(Number(clean(x).slice(3)));
-  const identity = p => p.licenseId
-    ? 'lic:' + norm(p.licenseId)
-    : 'name:' + norm(p.name);
-  const refFor = id => doc(db,'campeonatos',id);
-  let working = false;
-  let registry = {};
-  let lastReported = '';
-
-  // Siempre se recorren tanto las listas actuales como los grupos antiguos.
-  function eachPilot(c, fn) {
-    for (const t of c.tracks || []) {
-      for (const p of t.pilots || []) fn(p,c,t);
-      for (const g of t.groups || [])
-        for (const p of g.pilots || []) fn(p,c,t);
-    }
-    for (const v of c.validas || []) {
-      for (const p of v.laps || []) fn(p,c,v);
-      for (const p of v.officialResults || []) fn(p,c,v);
-    }
-    for (const p of c.officialResults || []) fn(p,c,null);
-    for (const p of c.finalResults || []) fn(p,c,null);
-  }
-
-  function allPilots(data) {
-    const array = [];
-    for (const c of data) eachPilot(c,p=>{
-      if (clean(p.name)) array.push(p);
-    });
-    return array;
-  }
-
-  function usedNumbers(data, saved={}) {
-    const used = new Set();
-    for (const x of Object.values(saved))
-      if(validNumber(x)) used.add(x);
-    for (const p of allPilots(data))
-      if(validNumber(p.pilotNumber)) used.add(p.pilotNumber);
-    return used;
-  }
-
-  function nextFree(used) {
-    for(let i=0;i<=999999;i++){
-      const n=N(i);
-      if(!used.has(n)) return n;
-    }
-    throw Error('No quedan números libres dentro del rango permitido.');
-  }
-
-  function cloneTracks(c) {
-    return (c.tracks||[]).map(t=>({
-      ...t,
-      ...(Array.isArray(t.pilots)?{
-        pilots:t.pilots.map(p=>({...p}))
-      }:{}),
-      ...(Array.isArray(t.groups)?{
-        groups:t.groups.map(g=>({
-          ...g,
-          ...(Array.isArray(g.pilots)?{
-            pilots:g.pilots.map(p=>({...p}))
-          }:{})
-        }))
-      }:{})
-    }));
-  }
-
-  // Devuelve identidad -> número, combinando datos públicos y maestro.
-  function visibleNumbers() {
-    const map = new Map();
-    for (const [id,n] of Object.entries(registry))
-      if(validNumber(n)) map.set(id,n);
-    for (const c of champs) eachPilot(c,p=>{
-      if(validNumber(p.pilotNumber)) map.set(identity(p),p.pilotNumber);
-    });
-    return map;
-  }
-
-  function report(message, error=false) {
-    lastReported = message;
-    const status = $('cr34Status');
-    if(status){
-      status.textContent=message;
-      status.dataset.error=String(error);
-    }
-    if(error) console.error('CRONOS NÚMEROS:',message);
-  }
-
-  // El registro maestro se guarda en un documento ya existente de campeonatos.
-  function masterOf(data) {
-    const withMaster=data.filter(c=>
-      c.crPilotNumberRegistry && typeof c.crPilotNumberRegistry==='object');
-    const chosenMaster=(withMaster.length?withMaster:data)
-      .slice().sort((a,b)=>a.id.localeCompare(b.id))[0];
-    if(!chosenMaster) throw Error('Crea al menos un campeonato antes de asignar números.');
-    return chosenMaster;
-  }
-
-  // Un único proceso transaccional asigna números a los pilotos ya inscritos.
-  async function synchronizeExisting() {
-    if(working) return;
-    if(!admin || !auth.currentUser)
-      return report('Inicia sesión como administrador.',true);
-    working=true;
-    const button=$('cr34Sync');
-    if(button) button.disabled=true;
-    report('Leyendo pilotos y comprobando números disponibles…');
-    try {
-      const snapshot=await cr34GetDocsFromServer(collection(db,'campeonatos'));
-      const ids=snapshot.docs.map(x=>x.id).sort();
-      if(!ids.length)throw Error('No existen campeonatos.');
-      const references=ids.map(refFor);
-      let updated=0,persons=0,masterRegistry={};
-
-      await runTransaction(db,async tx=>{
-        // Firestore exige leer todos los documentos ANTES de las escrituras.
-        const snaps=[];
-        for(const ref of references) snaps.push(await tx.get(ref));
-        const documents=snaps.filter(s=>s.exists()).map(s=>({id:s.id,...s.data()}));
-        const master=masterOf(documents);
-        const oldRegistry=master.crPilotNumberRegistry||{};
-        const map={...oldRegistry};
-        const used=usedNumbers(documents,map);
-
-        // Conservar los números ya válidos sin duplicarlos entre identidades.
-        const ownership=new Map();
-        for(const [id,num] of Object.entries(map)){
-          if(!validNumber(num)||ownership.has(num)&&ownership.get(num)!==id){
-            delete map[id];
-          }else ownership.set(num,id);
-        }
-        for(const p of allPilots(documents)){
-          const id=identity(p),num=p.pilotNumber;
-          if(validNumber(num) && !map[id] &&
-              (!ownership.has(num)||ownership.get(num)===id)){
-            map[id]=num;ownership.set(num,id);
-          }
-        }
-        // Apartar únicamente los números que realmente están asignados.
-        const assigned=new Set(Object.values(map).filter(validNumber));
-        const sortedPilots=allPilots(documents).sort(
-          (a,b)=>norm(a.name).localeCompare(norm(b.name),'es'));
-        for(const p of sortedPilots){
-          const id=identity(p);
-          if(!map[id]) {
-            const num=nextFree(assigned);
-            map[id]=num;
-            assigned.add(num);
-            ownership.set(num,id);
-          }
-        }
-
-        const byId=new Map(documents.map(c=>[c.id,c]));
-        for(const snap of snaps){
-          if(!snap.exists())continue;
-          const c=byId.get(snap.id);
-          let changed=false;
-          const tracks=cloneTracks(c);
-          for(const t of tracks){
-            const arrays=[
-              ...(Array.isArray(t.pilots)?[t.pilots]:[]),
-              ...(t.groups||[]).map(g=>g.pilots||[])
-            ];
-            for(const list of arrays) for(const p of list){
-              if(!clean(p.name))continue;
-              const expected=map[identity(p)];
-              if(p.pilotNumber!==expected){
-                p.pilotNumber=expected;changed=true;updated++;
-              }
-            }
-          }
-          // Incluye participantes que solo existen en vueltas de válidas
-          // y en resultados oficiales, además de las pistas.
-          const validas=(c.validas||[]).map(v=>({
-            ...v,
-            ...(Array.isArray(v.laps)?{laps:v.laps.map(p=>({...p}))}:{}),
-            ...(Array.isArray(v.officialResults)?{
-              officialResults:v.officialResults.map(p=>({...p}))
-            }:{})
-          }));
-          const officialResults=(c.officialResults||[]).map(p=>({...p}));
-          const finalResults=(c.finalResults||[]).map(p=>({...p}));
-          const extras=[
-            ...validas.flatMap(v=>[...(v.laps||[]),...(v.officialResults||[])]),
-            ...officialResults,...finalResults
-          ];
-          for(const p of extras){
-            if(!clean(p.name))continue;
-            const expected=map[identity(p)];
-            if(p.pilotNumber!==expected){
-              p.pilotNumber=expected;changed=true;updated++;
-            }
-          }
-          const patch={};
-          if(changed){
-            patch.tracks=tracks;
-            if(Array.isArray(c.validas))patch.validas=validas;
-            if(Array.isArray(c.officialResults))patch.officialResults=officialResults;
-            if(Array.isArray(c.finalResults))patch.finalResults=finalResults;
-          }
-          if(c.id===master.id &&
-              JSON.stringify(c.crPilotNumberRegistry||{})!==JSON.stringify(map)){
-            patch.crPilotNumberRegistry=map;
-          }
-          if(Object.keys(patch).length) {
-            patch.updatedAt=serverTimestamp();
-            tx.update(refFor(c.id),patch);
-          }
-        }
-        persons=Object.keys(map).length;
-        masterRegistry=map;
-      });
-      registry=masterRegistry;
-      report(`✓ Numeración sincronizada. ${persons} pilotos identificados; ${updated} registros actualizados. Los tiempos y resultados se conservaron.`);
-      render();
-    }catch(err){
-      report('No se pudieron asignar los números: '+(err.code||'error')+
-        ' · '+err.message,true);
-    }finally{
-      working=false;
-      if(button?.isConnected)button.disabled=false;
-    }
-  }
-
-  function decorateAdmin() {
-    if(!admin)return;
-    const logged=$('adminLogged');
-    if(!logged)return;
-
-    let host=$('cr34Tools');
-    if(!host){
-      host=document.createElement('section');
-      host.id='cr34Tools';
-      host.innerHTML=`<h3>🔢 Numeración oficial de pilotos</h3>
-        <p>Formato CR-000, CR-001… Los números no reemplazan la licencia deportiva ni borran tiempos.</p>
-        <button type="button" id="cr34Sync">Asignar números a los pilotos existentes</button>
-        <p id="cr34Status" role="status" aria-live="polite"></p>`;
-      const session=logged.querySelector('.admin-session');
-      if(session)session.after(host);else logged.prepend(host);
-      $('cr34Sync').addEventListener('click',()=>void synchronizeExisting());
-      if(lastReported)report(lastReported);
-    }
-
-    const f=$('pilotRegister');
-    if(!f)return;
-    let select=$('cr34PilotNumber');
-    if(!select) {
-      const label=document.createElement('label');
-      label.className='cr34-number-field';
-      label.textContent='Número oficial de piloto (opcional)';
-      select=document.createElement('select');
-      select.name='cr34Number';
-      select.id='cr34PilotNumber';
-      label.append(select);
-      const manual=document.createElement('input');
-      manual.type='number';
-      manual.name='cr34ManualNumber';
-      manual.id='cr34ManualNumber';
-      manual.min='0';manual.max='999999';manual.step='1';
-      manual.placeholder='O escribe un número: 0, 25, 150… (opcional)';
-      label.append(manual);
-      const save=f.querySelector('button[type="submit"],button:not([type])');
-      if(save)save.before(label);else f.append(label);
-    }
-    const previous=select.value||'';
-    const busyNumbers=usedNumbers(champs,registry);
-    const options=[new Option('Automático — siguiente número libre','')];
-    for(let i=0,n=0;i<=999999 && n<80;i++){
-      const value=N(i);
-      if(!busyNumbers.has(value)){
-        options.push(new Option(value,value));n++;
-      }
-    }
-    select.replaceChildren(...options);
-    if(options.some(x=>x.value===previous))select.value=previous;
-  }
-
-  // Agregamos el identificador visible a las fichas del directorio.
-  function decorateDirectory() {
-    const numbers=visibleNumbers();
-    for(const el of document.querySelectorAll('.pilot-card[data-profile]')){
-      const key=el.dataset.profile;
-      const p=profiles().find(x=>x.key===key);
-      if(!p)continue;
-      let num=numbers.get(p.license?'lic:'+norm(p.license):'name:'+norm(p.name));
-      if(!num) num=p.entries?.map(e=>e.p.pilotNumber).find(validNumber);
-      if(!num)continue;
-      let span=el.querySelector('.cr34-number');
-      if(!span){
-        span=document.createElement('span');
-        span.className='cr34-number';el.append(span);
-      }
-      span.textContent=num;
-    }
-    // También en tablas de vueltas, ranking y resultados (sin duplicar).
-    for(const el of document.querySelectorAll('.pilot-link[data-profile]')){
-      const key=el.dataset.profile;
-      const person=profiles().find(p=>p.key===key);
-      if(!person)continue;
-      const num=numbers.get(person.license?'lic:'+norm(person.license):'name:'+norm(person.name))||
-        person.entries?.map(e=>e.p.pilotNumber).find(validNumber);
-      if(!num)continue;
-      let span=el.querySelector('.cr34-number');
-      if(!span){span=document.createElement('span');span.className='cr34-number';el.append(span);}
-      span.textContent=num;
-    }
-  }
-
-  const oldRenderAdmin=renderAdmin;
-  renderAdmin=function(...args){
-    const r=oldRenderAdmin.apply(this,args);
-    decorateAdmin();
-    return r;
-  };
-
-  const oldRenderProfiles=renderProfiles;
-  renderProfiles=function(...args){
-    const r=oldRenderProfiles.apply(this,args);
-    decorateDirectory();
-    return r;
-  };
-
-  // CAPTURA de registro de pilotos antes del manejador original.
-  // No modifica otros formularios ni inscripciones externas.
-  window.addEventListener('submit', e=>{
-    const f=e.target;
-    if(!(f instanceof HTMLFormElement)||f.id!=='pilotRegister')return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if(working)return;
-    const c=chosen();
-    if(!c||!admin||!auth.currentUser)
-      return report('Inicia sesión y selecciona un campeonato.',true);
-    const data=new FormData(f);
-    const name=clean(data.get('name'));
-    const licenseId=clean(data.get('license')).toUpperCase();
-    const trackId=clean(data.get('track'));
-    const manual=clean(data.get('cr34ManualNumber'));
-    const requested=manual!=='' ? N(Number(manual)) : clean(data.get('cr34Number'));
-    if(manual!==''&&(!/^\d+$/.test(manual)||!Number.isSafeInteger(Number(manual))||
-       Number(manual)<0||Number(manual)>999999))
-      return report('Introduce un número entero entre 0 y 999999.',true);
-    if(!name||!trackId)return report('Completa el nombre y la pista.',true);
-    if(licenseId&&!/^CR-[A-Z0-9-]{3,37}$/.test(licenseId))
-      return report('Licencia deportiva inválida.',true);
-    const idForPilot=identity({name,licenseId});
-    working=true;
-    report('Registrando piloto y reservando número…');
-    (async()=>{
-      try{
-        // Se comprueba el maestro global; además se revisan las inscripciones.
-        const list=await cr34GetDocsFromServer(collection(db,'campeonatos'));
-        const docs=list.docs.map(d=>({id:d.id,...d.data()}));
-        const master=masterOf(docs);
-        const target=refFor(c.id),masterRef=refFor(master.id);
-        let assigned='';
-        await runTransaction(db,async tx=>{
-          const main=await tx.get(masterRef);
-          const targetSnap=master.id===c.id?main:await tx.get(target);
-          if(!main.exists()||!targetSnap.exists())
-            throw Error('Campeonato inexistente.');
-          const old={...main.data().crPilotNumberRegistry};
-          const used=usedNumbers(docs,old);
-          const recorded=old[idForPilot];
-          const numbersToIdentity=new Map(Object.entries(old).map(([key,n])=>[n,key]));
-          const samePerson=allPilots(docs).find(p=>identity(p)===idForPilot&&validNumber(p.pilotNumber));
-          if(samePerson&&!recorded)old[idForPilot]=samePerson.pilotNumber;
-          if(old[idForPilot]){
-            assigned=old[idForPilot];
-            if(requested&&requested!==assigned)
-              throw Error('Este piloto ya tiene asignado el número '+assigned+'.');
-          }else if(requested){
-            if(!validNumber(requested)||used.has(requested)||
-              numbersToIdentity.has(requested))
-              throw Error('El número '+requested+' no está disponible.');
-            assigned=requested;old[idForPilot]=assigned;
-          }else {
-            assigned=nextFree(used);
-            old[idForPilot]=assigned;
-          }
-          const record={id:c.id,...targetSnap.data()};
-          if(record.status==='finalizado')
-            throw Error('Reabre el campeonato antes de registrar pilotos.');
-          const tracks=cloneTracks(record),track=tracks.find(x=>x.id===trackId);
-          if(!track)throw Error('La pista seleccionada ya no existe.');
-          const existing=allPilots([record]).find(p=>
-            identity(p)===idForPilot && (record.tracks||[]).find(t=>t.id===trackId&&
-              [...(t.pilots||[]),...(t.groups||[]).flatMap(g=>g.pilots||[])]
-                .some(x=>identity(x)===idForPilot)));
-          if(existing)throw Error('Este piloto ya está registrado en el campeonato.');
-          if(!Array.isArray(track.pilots))track.pilots=[];
-          track.pilots.push({
-            id:uid(),name,laps:[],pilotNumber:assigned,
-            ...(licenseId?{licenseId}:{})
-          });
-          if(master.id===c.id){
-            tx.update(target,{
-              tracks,crPilotNumberRegistry:old,
-              updatedAt:serverTimestamp()
-            });
-          }else{
-            tx.update(masterRef,{
-              crPilotNumberRegistry:old,updatedAt:serverTimestamp()
-            });
-            tx.update(target,{tracks,updatedAt:serverTimestamp()});
-          }
-          registry=old;
-        });
-        report(`✓ Piloto registrado: ${name} — ${assigned}.`);
-        f.reset();
-        render();
-      }catch(err){
-        report('No se guardó el piloto: '+(err.code||'error')+' · '+err.message,true);
-      }finally{working=false;}
-    })();
-  },true);
-
-  // Cargar el registro público si está disponible en los campeonatos.
-  function refreshRegistry(){
-    for(const c of champs){
-      if(c.crPilotNumberRegistry&&typeof c.crPilotNumberRegistry==='object'){
-        registry={...c.crPilotNumberRegistry};
-        break;
-      }
-    }
-  }
-  const oldRender=render;
-  render=function(...args){
-    const r=oldRender.apply(this,args);
-    refreshRegistry();
-    decorateAdmin();
-    decorateDirectory();
-    return r;
-  };
-  refreshRegistry();
-  if(admin)decorateAdmin();
-  decorateDirectory();
 })();
 /* ==============================================================
    CRONOS RACING V35 — CÓDIGO COMPLETO DE ACTUALIZACIÓN INTEGRADA
@@ -4061,10 +2524,7 @@ const clean=x=>String(x??'').trim();
 const distinct=a=>[...new Set(a)];
 const rounds=c=>Array.isArray(c?.validas)?c.validas:[];
 const catList=r=>Array.isArray(r?.categories)?r.categories.filter(x=>typeof x==='string').map(clean).filter(Boolean).slice(0,4):null;
-const championshipCategories=c=>catList(c)??(
-  rounds(c).some(v=>(v.laps||[]).some(l=>['PRO','ROOKIE'].includes(l.category))) ||
-  (c.officialResults||[]).some(r=>['PRO','ROOKIE'].includes(r.category))?['PRO','ROOKIE']:[]
-);
+const championshipCategories=c=>catList(c)??distinct([...(c.officialResults||[]).map(r=>r.category),...(c.finalResults||[]).map(r=>r.category),...rounds(c).filter(v=>catList(v)===null).flatMap(v=>(v.laps||[]).map(l=>l.category))].filter(Boolean)).slice(0,4);
 const categoryList=(c,v)=>catList(v)??championshipCategories(c);
 const displayCats=(c,v)=>categoryList(c,v).length?categoryList(c,v):['GENERAL'];
 const validISO=s=>{
@@ -4231,7 +2691,7 @@ function readCategories(form,prefix){
 }
 function renderManager(){
   const logged=$('adminLogged');
-  if(!logged)return;
+  if(!logged||!adminOK)return;
   let host=$('cr33Manager');
   if(!host){
     host=document.createElement('details');host.id='cr33Manager';
@@ -4240,9 +2700,11 @@ function renderManager(){
     if(session)session.after(host);else logged.prepend(host);
   }
   const root=host.querySelector('.cr33-panel');
+  if (busy || cr35Working || root.querySelector('form:focus-within')) return;
   if(!selectedChamp||!champs.some(c=>c.id===selectedChamp))selectedChamp=sorted()[0]?.id||'';
   const c=current(),v=currentRound();
   const stateOpen=host.open;
+  const previousFeedback=$('cr33Feedback')?.textContent||''; const previousError=$('cr33Feedback')?.dataset.error||'false';
   root.innerHTML=`<p class="cr33-tip">Este módulo guarda directamente en Firebase y verifica la lectura en el servidor.
     No depende de los antiguos formularios V26–V32.</p>
     <div class="cr33-fields"><label>Campeonato
@@ -4286,6 +2748,7 @@ function renderManager(){
         <label>Posiciones por día<input name="positionsPerDay" type="number" step="1" min="0" max="10" value="${escapeHTML(v?.penalty?.positionsPerDay??1)}"></label>
       </div>
       <button class="cr33-button" type="submit">Guardar válida en Firebase</button>
+      ${v?'<button class="cr33-button secondary" type="button" id="cr35DeleteRound">Eliminar válida</button>':''}
     </form>`}
     <div id="cr33Feedback" class="cr33-message" role="status" aria-live="polite" hidden></div>
     <section id="cr35Numbers"><h3>🔢 Número oficial de piloto</h3>
@@ -4295,11 +2758,12 @@ function renderManager(){
       <p id="cr35SyncStatus" role="status"></p>
     </section>`;
   host.open=stateOpen;
+  if(previousFeedback) feedback(previousFeedback,previousError==='true');
   // Oculta el panel heredado de válidas para que no haya dos formularios de guardado.
   const legacy=$('crAdminOption');
   if(legacy){
     const old=legacy.querySelector('option[value="validas"]');
-    if(old)old.textContent='Válidas — abrir nueva administración';
+    if(old)old.textContent='Válidas — gestión y eliminación';
   }
 }
 function feedback(message,error=false){
@@ -4338,12 +2802,12 @@ async function saveCategories(form){
     const verified=await serverRead(c.id);
     if(!verified.exists()||JSON.stringify(catList(verified.data()))!==JSON.stringify(names))
       throw Error('Firebase no confirmó las categorías.');
-    selectedChamp=c.id;
+    champs=champs.map(x=>x.id===c.id?{...verified.data(),id:c.id}:x);selectedChamp=c.id;
     feedback('✓ Categorías guardadas en Firebase.');
   }catch(err){
     console.error('CRONOS V33 categorías',err);
     feedback(`No se pudo guardar · ${err.code||'error'}\n${err.message}`,true);
-  }finally{busy=false;if(button?.isConnected)button.disabled=false;}
+  }finally{busy=false;if(button?.isConnected)button.disabled=false; if(document.activeElement?.closest("#cr33Manager form"))document.activeElement.blur();renderManager();renderCalendar();}
 }
 async function saveRound(form){
   if(busy)return;
@@ -4399,6 +2863,7 @@ async function saveRound(form){
     const saved=snap.exists()?rounds(snap.data()).find(v=>v.id===key):null;
     if(!saved||saved.name!==info.name||saved.date!==info.date)
       throw Error('La lectura del servidor no pudo confirmar el registro.');
+    champs=champs.map(x=>x.id===c.id?{...snap.data(),id:c.id}:x);
     selectedRound=key;selectedChamp=c.id;editingYear=info.date.slice(0,4);
     feedback(`✓ Guardado verificado en Firebase: ${info.name} (${prettyDate(info.date)}).`);
     renderCalendar();
@@ -4407,7 +2872,7 @@ async function saveRound(form){
     const hint=String(err.code||'').includes('permission-denied')?
       '\nLa cuenta no tiene autorización para actualizar este documento. Revisa las reglas Firestore para campeonatos/{id}.' : '';
     feedback(`NO SE GUARDÓ · ${err.code||'error'}\n${err.message}${hint}`,true);
-  }finally{busy=false;if(button?.isConnected)button.disabled=false;}
+  }finally{busy=false;if(button?.isConnected)button.disabled=false; if(document.activeElement?.closest("#cr33Manager form"))document.activeElement.blur();renderManager();renderCalendar();}
 }
 function chooseYears(){
   const years=distinct(['2026','2027',...champs.flatMap(c=>[
@@ -4454,7 +2919,7 @@ function renderCalendar(){
         <h4>Válidas del campeonato (${child.length})</h4>
         ${entries||'<p class="cr33-muted">No hay válidas registradas para el año seleccionado.</p>'}
         <a class="cr33-button secondary" style="display:inline-block;text-decoration:none;margin-top:12px"
-          href="${escapeHTML('campeonatos.html?live=1&champ='+encodeURIComponent(c.id))}" target="_blank" rel="noopener">
+          href="${escapeHTML(champLiveUrl(c))}" target="_blank" rel="noopener">
           Ver campeonato en vivo</a>
       </div></details>`;
   }).join('');
@@ -4476,7 +2941,8 @@ function openCalendar(){
   const modal=$('crModalV27'),content=$('crModalContentV27'),title=$('crModalTitleV27');
   if(modal&&content){
     title.textContent='Calendario de campeonatos';
-    content.replaceChildren(section);
+    for (const child of [...content.children]) { if (child !== section) { child.hidden = true; (document.querySelector(".champ-main") || document.body).append(child); } }
+    content.append(section);
     if(!modal.open)modal.showModal();
     modal.scrollTop=0;content.scrollTop=0;
   }else{
@@ -4584,7 +3050,7 @@ function cr35DecoratePilots(){
     for(const c of champs){
       cr35ForEachPilot(c,item=>{
         if(p)return;
-        if(item.licenseId===key||item.license===key||item.name===key)p=item;
+        if(item.licenseId===key||item.license===key||item.name===key|| (item.id && key.startsWith(c.id+':') && key.endsWith(':'+item.id)))p=item;
       });
       if(p)break;
     }
@@ -4804,7 +3270,21 @@ window.addEventListener('submit',event=>{
   event.preventDefault();event.stopImmediatePropagation();
   void cr35RegisterPilot(event.target);
 },true);
+async function deleteSelectedRound(){
+  const c=current(),v=currentRound();if(!c||!v||busy)return;
+  if(!confirm('¿Eliminar la válida '+v.name+' y sus resultados?'))return;
+  if((v.laps?.length||v.officialResults?.length)&&prompt('Escribe ELIMINAR para confirmar:')!=='ELIMINAR')return;
+  busy=true;
+  try{await authorized();const ref=doc(db,'campeonatos',c.id);
+    await runTransaction(db,async tx=>{const snap=await tx.get(ref);if(!snap.exists())throw Error('Campeonato inexistente');
+      const fresh=rounds(snap.data()).find(x=>x.id===v.id);if(!fresh||JSON.stringify(fresh)!==JSON.stringify(v))throw Error('La válida cambió. Revisa nuevamente.');
+      tx.update(ref,{validas:rounds(snap.data()).filter(x=>x.id!==v.id),updatedAt:serverTimestamp()});});
+    const check=await serverRead(c.id);if(!check.exists()||rounds(check.data()).some(x=>x.id===v.id))throw Error('No se verificó la eliminación');
+    champs=champs.map(x=>x.id===c.id?{...check.data(),id:c.id}:x);selectedRound='__new__';feedback('Válida eliminada y verificada.');
+  }catch(e){feedback(e.message,true)}finally{busy=false;renderManager();renderCalendar();}
+}
 document.addEventListener('click',event=>{
+  if(event.target?.closest('#cr35DeleteRound')){event.preventDefault();void deleteSelectedRound();return;}
   if(event.target?.closest('#cr35Sync')){
     event.preventDefault();void cr35Synchronize();
   }
@@ -4849,6 +3329,7 @@ document.addEventListener('change',e=>{
     const section=$('cr33OwnCategories');if(section)section.hidden=e.target.value!=='custom';
   }
   if(e.target.id==='crAdminOption'&&e.target.value==='validas'){
+    selectedChamp=$('editChamp')?.value||selectedChamp;selectedRound='__new__';renderManager();
     const m=$('cr33Manager');if(m){m.open=true;m.scrollIntoView({behavior:'smooth',block:'start'});}
   }
 });
@@ -4867,17 +3348,14 @@ onAuthStateChanged(auth,user=>{
     adminOK=s.exists()&&s.data().enabled===true;renderManager();
   }).catch(e=>console.warn('V35: administrador no validado',e));
 });
-onSnapshot(collection(db,'campeonatos'),snap=>{
+document.addEventListener('cronos:data',event=>{
   const preserved=selectedChamp;
-  champs=snap.docs.map(d=>({id:d.id,...d.data()}));
+  champs=event.detail;
   if(preserved&&champs.some(c=>c.id===preserved))selectedChamp=preserved;
   cr35RegistryFromChamps();
   renderManager();
   renderCalendar();
   refreshPilotNumbers();
-},error=>{
-  console.error('V35: lectura de campeonatos',error);
-  feedback(`No se pudieron leer los campeonatos: ${error.code||''} ${error.message}`,true);
 });
 ensureCalendar();
 renderManager();
